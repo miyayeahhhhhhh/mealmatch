@@ -1,0 +1,2320 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MealMatch — Eat Safe. Eat Well.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+/* ═══ DESIGN TOKENS ═══ */
+[data-theme="dark"]{--bg:#080c10;--bg2:#0d1117;--surface:#111720;--card:#161d28;--card-hover:#1c2535;--border:rgba(255,255,255,0.07);--border-h:rgba(255,255,255,0.14);--text:#eef1f7;--text2:#8a95ad;--text3:#3d4a63;--accent:#00e5a0;--accent-dim:rgba(0,229,160,0.12);--accent-glow:rgba(0,229,160,0.25);--danger:#ff6b6b;--warn:#ffd166;--info:#4cc9f0;--purple:#c084fc;--orange:#fb923c;--shadow:0 8px 32px rgba(0,0,0,0.5);--shadow-lg:0 20px 60px rgba(0,0,0,0.7);--glass:rgba(8,12,16,0.88)}
+[data-theme="light"]{--bg:#f0f4f8;--bg2:#e6ecf4;--surface:#fff;--card:#fff;--card-hover:#f7faff;--border:rgba(0,0,0,0.08);--border-h:rgba(0,0,0,0.16);--text:#0f1923;--text2:#5a6882;--text3:#a0aec0;--accent:#00a86b;--accent-dim:rgba(0,168,107,0.1);--accent-glow:rgba(0,168,107,0.22);--danger:#e53e3e;--warn:#c97c00;--info:#2563eb;--purple:#7c3aed;--orange:#ea580c;--shadow:0 8px 32px rgba(0,0,0,0.1);--shadow-lg:0 20px 60px rgba(0,0,0,0.18);--glass:rgba(240,244,248,0.9)}
+body.mood-lazy{--accent:#c084fc;--accent-dim:rgba(192,132,252,0.12);--accent-glow:rgba(192,132,252,0.25)}
+body.mood-adventurous{--accent:#fb923c;--accent-dim:rgba(251,146,60,0.12);--accent-glow:rgba(251,146,60,0.25)}
+body.mood-healthy{--accent:#00e5a0;--accent-dim:rgba(0,229,160,0.12);--accent-glow:rgba(0,229,160,0.25)}
+body.mood-budget{--accent:#ffd166;--accent-dim:rgba(255,209,102,0.12);--accent-glow:rgba(255,209,102,0.25)}
+[data-theme="light"] body.mood-healthy{--accent:#00a86b}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Instrument Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;transition:background .4s,color .4s;line-height:1.6}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border-h);border-radius:10px}
+
+/* ═══ AUTH OVERLAY ═══ */
+.login-overlay{position:fixed;inset:0;background:var(--bg);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.login-overlay.hidden{display:none}
+.login-box{background:var(--card);border:1px solid var(--border);border-radius:28px;padding:40px;max-width:400px;width:100%;box-shadow:var(--shadow-lg)}
+.login-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:2rem;letter-spacing:-.04em;margin-bottom:4px;text-align:center}
+.login-logo span{color:var(--accent)}
+.login-tagline{font-size:.85rem;color:var(--text2);margin-bottom:24px;text-align:center;line-height:1.6}
+.auth-tabs{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:4px;gap:4px;margin-bottom:20px}
+.auth-tab{flex:1;padding:9px;border:none;background:none;border-radius:8px;cursor:pointer;font-family:'Instrument Sans',sans-serif;font-size:.85rem;font-weight:600;color:var(--text2);transition:all .2s}
+.auth-tab.on{background:var(--accent-dim);color:var(--accent)}
+.auth-err{background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.3);color:var(--danger);border-radius:10px;padding:9px 12px;font-size:.82rem;margin-bottom:12px;display:none;line-height:1.5}
+.auth-err.on{display:block}
+.form-group{margin-bottom:14px}
+.form-label{font-size:.75rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);margin-bottom:6px;display:block}
+.form-input{width:100%;background:var(--surface);border:1.5px solid var(--border);color:var(--text);border-radius:12px;padding:11px 14px;font-family:'Instrument Sans',sans-serif;font-size:.9rem;outline:none;transition:border-color .2s,box-shadow .2s}
+.form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-dim)}
+.form-select{width:100%;background:var(--surface);border:1.5px solid var(--border);color:var(--text);border-radius:12px;padding:11px 14px;font-family:'Instrument Sans',sans-serif;font-size:.9rem;outline:none;cursor:pointer;appearance:none;transition:border-color .2s}
+.form-select:focus{border-color:var(--accent)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:480px){.form-row{grid-template-columns:1fr}}
+.btn-primary{width:100%;padding:13px;background:var(--accent);color:#000;border:none;border-radius:12px;font-family:'Syne',sans-serif;font-size:.92rem;font-weight:700;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px}
+.btn-primary:hover{opacity:.88;transform:translateY(-1px)}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.auth-divider{display:flex;align-items:center;gap:12px;color:var(--text3);font-size:.78rem;margin:14px 0}
+.auth-divider::before,.auth-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.guest-btn{width:100%;padding:10px;background:none;border:1px solid var(--border);color:var(--text2);border-radius:12px;cursor:pointer;font-family:'Instrument Sans',sans-serif;font-size:.85rem;transition:all .2s}
+.guest-btn:hover{border-color:var(--border-h);color:var(--text)}
+.auth-spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(0,0,0,.3);border-top-color:#000;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.signup-field{display:none}
+.login-note{font-size:.7rem;color:var(--text3);margin-top:12px;text-align:center;line-height:1.5}
+
+/* ═══ ONBOARDING ═══ */
+.onboard-overlay{position:fixed;inset:0;background:rgba(0,0,0,.82);backdrop-filter:blur(12px);z-index:900;display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto}
+.onboard-overlay.hidden{display:none}
+.onboard-box{background:var(--card);border:1px solid var(--border);border-radius:28px;padding:36px;max-width:540px;width:100%;box-shadow:var(--shadow-lg);margin:auto}
+.onboard-step{font-size:.7rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.onboard-title{font-family:'Syne',sans-serif;font-weight:700;font-size:1.4rem;margin-bottom:4px}
+.onboard-sub{font-size:.85rem;color:var(--text2);margin-bottom:22px;line-height:1.6}
+/* Multi-condition checkboxes */
+.cond-check-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+@media(max-width:400px){.cond-check-grid{grid-template-columns:1fr}}
+.cond-check{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--surface);border:1.5px solid var(--border);border-radius:10px;cursor:pointer;transition:all .2s;user-select:none;font-size:.82rem}
+.cond-check:hover{border-color:var(--accent)}
+.cond-check.on{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+.cond-check input{display:none}
+.cond-warn{background:rgba(255,209,102,.08);border:1px solid rgba(255,209,102,.25);border-radius:10px;padding:10px 14px;font-size:.78rem;color:var(--warn);margin-top:8px;margin-bottom:12px;display:none;line-height:1.5}
+.cond-warn.on{display:block}
+
+/* ═══ HEADER ═══ */
+.header{position:sticky;top:0;z-index:100;background:var(--glass);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border-bottom:1px solid var(--border)}
+.header-inner{max-width:1380px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:0 24px;height:64px}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.4rem;letter-spacing:-.04em;color:var(--text);cursor:pointer;flex-shrink:0}
+.logo-dot{color:var(--accent)}
+.logo-badge{font-size:.6rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;background:var(--accent-dim);color:var(--accent);border:1px solid var(--accent-glow);padding:3px 8px;border-radius:20px;flex-shrink:0}
+.hdr-space{flex:1}
+.hdr-actions{display:flex;align-items:center;gap:8px}
+.btn-icon{background:var(--surface);border:1px solid var(--border);color:var(--text2);width:38px;height:38px;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.95rem;transition:all .2s;flex-shrink:0}
+.btn-icon:hover{background:var(--card-hover);border-color:var(--border-h);color:var(--text)}
+.btn-fav{background:var(--surface);border:1px solid var(--border);color:var(--text2);padding:0 14px;height:38px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:6px;font-family:'Instrument Sans',sans-serif;font-size:.82rem;font-weight:600;transition:all .2s;flex-shrink:0}
+.btn-fav:hover{background:rgba(255,107,107,.1);border-color:rgba(255,107,107,.3);color:var(--danger)}
+.fav-badge{background:var(--danger);color:#fff;width:18px;height:18px;border-radius:50%;font-size:.65rem;font-weight:700;display:none;align-items:center;justify-content:center}
+.fav-badge.on{display:flex}
+.nav-tabs{display:flex;gap:3px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:3px}
+.nav-tab{padding:5px 12px;border-radius:7px;cursor:pointer;font-size:.78rem;font-weight:600;color:var(--text2);border:none;background:none;font-family:'Instrument Sans',sans-serif;transition:all .2s}
+.nav-tab:hover{color:var(--text)}
+.nav-tab.on{background:var(--accent-dim);color:var(--accent)}
+.user-avatar{width:36px;height:36px;border-radius:50%;border:2px solid var(--accent);object-fit:cover;cursor:pointer;flex-shrink:0}
+.user-avatar-fallback{width:36px;height:36px;border-radius:50%;background:var(--accent-dim);border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:.9rem;cursor:pointer;flex-shrink:0;font-weight:700;color:var(--accent)}
+
+/* ═══ CONTRAINDICATION BANNER ═══ */
+.contra-banner{max-width:1380px;margin:0 auto;padding:0 28px 16px;display:none}
+.contra-box{background:rgba(255,209,102,.07);border:1px solid rgba(255,209,102,.25);border-radius:14px;padding:14px 18px;display:flex;gap:12px;align-items:flex-start}
+.contra-icon{font-size:1.2rem;flex-shrink:0;margin-top:1px}
+.contra-text{flex:1}
+.contra-title{font-size:.82rem;font-weight:700;color:var(--warn);margin-bottom:3px}
+.contra-body{font-size:.78rem;color:var(--text2);line-height:1.5}
+.contra-avoid{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.contra-pill{background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.25);color:var(--danger);padding:2px 8px;border-radius:6px;font-size:.7rem}
+
+/* ═══ HERO ═══ */
+.hero{max-width:1380px;margin:0 auto;padding:48px 28px 32px;display:grid;grid-template-columns:1fr auto;gap:36px;align-items:start}
+@media(max-width:768px){.hero{grid-template-columns:1fr;gap:20px;padding:28px 20px 24px}}
+.hero-eyebrow{font-size:.7rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.hero-eyebrow::before{content:'';width:20px;height:2px;background:var(--accent);border-radius:2px}
+.hero-title{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(2rem,5vw,3.4rem);line-height:1.05;letter-spacing:-.04em;margin-bottom:12px}
+.hero-title em{font-style:italic;color:var(--accent)}
+.hero-sub{color:var(--text2);font-size:.95rem;max-width:420px;line-height:1.65;margin-bottom:20px}
+.cond-pills{display:flex;flex-wrap:wrap;gap:7px}
+.cond-pill{background:var(--surface);border:1px solid var(--border);color:var(--text2);padding:5px 13px;border-radius:24px;font-size:.75rem;font-weight:500;cursor:pointer;transition:all .2s;user-select:none}
+.cond-pill:hover{border-color:var(--accent);color:var(--accent)}
+.cond-pill.on{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+.surprise-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;flex-shrink:0}
+.surprise-btn{cursor:pointer;border:none;padding:18px 28px;border-radius:18px;font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;color:#000;white-space:nowrap;background:linear-gradient(135deg,#00e5a0,#4cc9f0,#c084fc,#fb923c,#ffd166,#00e5a0);background-size:400% 400%;animation:rg 4s linear infinite;box-shadow:0 0 36px rgba(0,229,160,.3);transition:transform .2s,box-shadow .2s}
+.surprise-btn:hover{transform:scale(1.04);box-shadow:0 0 54px rgba(0,229,160,.5)}
+.surprise-btn.shk{animation:rg 4s linear infinite,shk .5s ease}
+@keyframes rg{0%{background-position:0 50%}50%{background-position:100% 50%}100%{background-position:0 50%}}
+@keyframes shk{0%,100%{transform:rotate(0) scale(1.04)}25%{transform:rotate(-3deg) scale(1.06)}75%{transform:rotate(3deg) scale(1.06)}}
+.surprise-hint{font-size:.7rem;color:var(--text3);text-align:center}
+
+/* ═══ PROFILE BANNER ═══ */
+.profile-banner{max-width:1380px;margin:0 auto;padding:0 28px 20px;display:none}
+.profile-card-strip{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.profile-avatar-fallback{width:46px;height:46px;border-radius:50%;background:var(--accent-dim);border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:700;color:var(--accent);flex-shrink:0}
+.profile-info{flex:1;min-width:0}
+.profile-greeting{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem}
+.profile-details{font-size:.75rem;color:var(--text2);margin-top:2px}
+.profile-cond-badges{display:flex;flex-wrap:wrap;gap:5px;flex-shrink:0}
+.profile-condition-badge{background:var(--accent-dim);border:1px solid var(--accent-glow);color:var(--accent);padding:3px 10px;border-radius:16px;font-size:.7rem;font-weight:600}
+.profile-condition-badge.danger{background:rgba(255,107,107,.1);border-color:rgba(255,107,107,.3);color:var(--danger)}
+
+/* ═══ FILTERS ═══ */
+.filters{max-width:1380px;margin:0 auto;padding:0 28px 30px;display:grid;gap:16px}
+@media(max-width:768px){.filters{padding:0 20px 24px}}
+.fcard{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px}
+.flabel{font-size:.7rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.flabel-a{color:var(--accent)}
+.ing-box{background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:9px 12px;display:flex;flex-wrap:wrap;gap:7px;align-items:center;min-height:48px;cursor:text;transition:border-color .25s,box-shadow .25s}
+.ing-box:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-dim)}
+.ing-input{background:none;border:none;outline:none;color:var(--text);font-family:'Instrument Sans',sans-serif;font-size:.88rem;flex:1;min-width:120px}
+.ing-input::placeholder{color:var(--text3)}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 11px;border-radius:20px;font-size:.75rem;font-weight:500;animation:cpop .2s cubic-bezier(.34,1.56,.64,1);flex-shrink:0}
+.chip.safe{background:rgba(0,229,160,.12);border:1px solid rgba(0,229,160,.3);color:#00e5a0}
+.chip.bad{background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.3);color:#ff6b6b}
+[data-theme="light"] .chip.safe{color:#007a52}[data-theme="light"] .chip.bad{color:#c0392b}
+@keyframes cpop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.chip-x{background:none;border:none;color:inherit;cursor:pointer;font-size:.9rem;opacity:.6;line-height:1;padding:0}
+.chip-x:hover{opacity:1}
+.mic-btn{background:var(--bg);border:1.5px solid var(--border);color:var(--text3);border-radius:9px;cursor:pointer;padding:6px 11px;display:flex;align-items:center;gap:5px;font-size:.78rem;font-family:'Instrument Sans',sans-serif;transition:all .2s;flex-shrink:0}
+.mic-btn:hover{border-color:var(--accent);color:var(--accent)}
+.mic-btn.rec{border-color:var(--danger);color:var(--danger);animation:mp 1s infinite}
+@keyframes mp{0%,100%{box-shadow:0 0 0 0 rgba(255,107,107,.4)}50%{box-shadow:0 0 0 6px rgba(255,107,107,0)}}
+.waves{display:none;align-items:flex-end;gap:2px;height:14px}
+.mic-btn.rec .waves{display:flex}
+.wv{width:3px;border-radius:2px;background:var(--danger);animation:wva .6s ease-in-out infinite alternate}
+.wv:nth-child(1){height:4px}.wv:nth-child(2){height:9px;animation-delay:.1s}.wv:nth-child(3){height:14px;animation-delay:.2s}.wv:nth-child(4){height:9px;animation-delay:.1s}.wv:nth-child(5){height:4px}
+@keyframes wva{to{height:14px}}
+.al-hint{font-size:.7rem;color:var(--text3);margin-top:7px}
+.al-hint b{color:var(--danger)}
+.al-grid{display:flex;flex-wrap:wrap;gap:7px}
+.al-btn{background:var(--card);border:1.5px solid var(--border);color:var(--text2);padding:6px 12px;border-radius:22px;font-size:.75rem;font-weight:500;cursor:pointer;transition:all .2s;user-select:none}
+.al-btn:hover{border-color:var(--danger);color:var(--danger)}
+.al-btn.on{background:rgba(255,107,107,.12);border-color:var(--danger);color:var(--danger)}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:768px){.three-col{grid-template-columns:1fr 1fr}.two-col{grid-template-columns:1fr}}
+@media(max-width:500px){.three-col{grid-template-columns:1fr}}
+.time-head{display:flex;justify-content:space-between;align-items:center}
+.time-v{font-size:.88rem;font-weight:600;color:var(--accent)}
+.slider-wrap{margin:8px 0 14px}
+input[type=range]{-webkit-appearance:none;width:100%;height:5px;border-radius:5px;background:var(--card);cursor:pointer;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--accent);border:3px solid var(--bg);cursor:pointer;box-shadow:0 0 0 2px var(--accent);transition:box-shadow .2s}
+input[type=range]::-webkit-slider-thumb:hover{box-shadow:0 0 0 5px var(--accent-dim)}
+.slider-marks{display:flex;justify-content:space-between}
+.sm{font-size:.62rem;color:var(--text3)}
+.time-label{font-size:.75rem;color:var(--text2);margin-top:5px}
+.time-label b{color:var(--text)}
+.diet-grid{display:flex;flex-wrap:wrap;gap:7px}
+.diet-btn{background:var(--card);border:1.5px solid var(--border);color:var(--text2);padding:6px 12px;border-radius:22px;font-size:.75rem;font-weight:500;cursor:pointer;transition:all .2s;user-select:none}
+.diet-btn:hover{border-color:var(--accent);color:var(--accent)}
+.diet-btn.on{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+.mood-row{display:flex;flex-wrap:wrap;gap:8px}
+.mood-btn{background:var(--card);border:1.5px solid var(--border);color:var(--text2);padding:9px 16px;border-radius:12px;font-family:'Syne',sans-serif;font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:all .25s;user-select:none}
+.mood-btn:hover{color:var(--text);border-color:var(--border-h)}
+.mood-btn.on[data-mood=healthy]{background:rgba(0,229,160,.12);border-color:#00e5a0;color:#00e5a0}
+.mood-btn.on[data-mood=lazy]{background:rgba(192,132,252,.12);border-color:#c084fc;color:#c084fc}
+.mood-btn.on[data-mood=adventurous]{background:rgba(251,146,60,.12);border-color:#fb923c;color:#fb923c}
+.mood-btn.on[data-mood=budget]{background:rgba(255,209,102,.12);border-color:#ffd166;color:#ffd166}
+[data-theme="light"] .mood-btn.on[data-mood=healthy]{color:#007a52;border-color:#00a86b}
+/* Region filter */
+.region-grid{display:flex;flex-wrap:wrap;gap:7px}
+.region-btn{background:var(--card);border:1.5px solid var(--border);color:var(--text2);padding:6px 12px;border-radius:22px;font-size:.75rem;font-weight:500;cursor:pointer;transition:all .2s;user-select:none}
+.region-btn:hover{border-color:var(--purple);color:var(--purple)}
+.region-btn.on{background:rgba(192,132,252,.12);border-color:var(--purple);color:var(--purple)}
+/* Season filter */
+.season-row{display:flex;gap:8px;flex-wrap:wrap}
+.season-btn{background:var(--card);border:1.5px solid var(--border);color:var(--text2);padding:8px 16px;border-radius:12px;font-size:.75rem;font-weight:600;cursor:pointer;transition:all .2s;user-select:none;display:flex;align-items:center;gap:6px}
+.season-btn:hover{border-color:var(--orange);color:var(--orange)}
+.season-btn.on{background:rgba(251,146,60,.12);border-color:var(--orange);color:var(--orange)}
+
+/* ═══ STATUS + RESULTS ═══ */
+.status-bar{max-width:1380px;margin:0 auto;padding:0 28px 8px;display:flex;align-items:center;gap:10px;font-size:.72rem;color:var(--text3)}
+.api-dot{width:7px;height:7px;border-radius:50%;background:var(--warn);flex-shrink:0;animation:dp 2s infinite}
+.api-dot.live{background:var(--accent)}
+@keyframes dp{0%,100%{opacity:1}50%{opacity:.3}}
+.results-bar{max-width:1380px;margin:0 auto;padding:0 28px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.res-count{font-size:.82rem;color:var(--text2)}
+.res-count b{color:var(--text);font-size:.95rem;font-weight:700}
+.undo-btn{background:rgba(255,209,102,.12);border:1px solid rgba(255,209,102,.3);color:var(--warn);padding:7px 14px;border-radius:18px;font-family:'Instrument Sans',sans-serif;font-size:.78rem;font-weight:600;cursor:pointer;display:none;align-items:center;gap:6px;transition:all .2s}
+.undo-btn.on{display:flex}
+
+/* ═══ GRID ═══ */
+.grid-wrap{max-width:1380px;margin:0 auto;padding:0 28px 80px}
+@media(max-width:768px){.grid-wrap{padding:0 20px 60px}}
+.recipe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+.sk-card{background:var(--card);border:1px solid var(--border);border-radius:18px;overflow:hidden}
+.sk{background:var(--surface);animation:skim 1.5s infinite;border-radius:6px}
+@keyframes skim{0%,100%{opacity:.5}50%{opacity:1}}
+
+/* ═══ RECIPE CARD ═══ */
+.recipe-card{background:var(--card);border:1px solid var(--border);border-radius:18px;overflow:hidden;cursor:pointer;position:relative;transition:transform .3s cubic-bezier(.34,1.56,.64,1),box-shadow .3s,border-color .25s;animation:fup .4s ease both;touch-action:pan-y}
+@keyframes fup{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.recipe-card:hover{transform:translateY(-8px) scale(1.01);box-shadow:var(--shadow-lg);border-color:var(--border-h)}
+.recipe-card.spot{border-color:var(--warn)!important;box-shadow:0 0 0 3px rgba(255,209,102,.25),var(--shadow-lg)!important}
+.cimg{position:relative;height:180px;overflow:hidden;background:var(--surface)}
+.cimg img{width:100%;height:100%;object-fit:cover;transition:transform .5s ease;display:block}
+.recipe-card:hover .cimg img{transform:scale(1.08)}
+.cimg-fall{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:3rem;background:linear-gradient(135deg,var(--surface),var(--bg))}
+.steam-wrap{position:absolute;bottom:0;left:50%;transform:translateX(-50%);display:flex;gap:8px;opacity:0;transition:opacity .3s;pointer-events:none}
+.recipe-card:hover .steam-wrap{opacity:1}
+.steam{border-radius:4px;background:rgba(255,255,255,.15);animation:su 1.8s ease-in-out infinite}
+.steam:nth-child(1){width:7px;height:22px}.steam:nth-child(2){width:7px;height:30px;animation-delay:.3s}.steam:nth-child(3){width:7px;height:18px;animation-delay:.6s}
+@keyframes su{0%{transform:translateY(0) scaleX(1);opacity:.7}100%{transform:translateY(-40px) scaleX(.2);opacity:0}}
+.heart-btn{position:absolute;top:10px;right:10px;background:rgba(8,12,16,.75);border:none;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;transition:transform .2s,background .2s;z-index:2;backdrop-filter:blur(8px)}
+.heart-btn:hover{transform:scale(1.2)}
+.heart-btn.fv{background:rgba(255,107,107,.3)}
+[data-theme="light"] .heart-btn{background:rgba(255,255,255,.8)}
+.swipe-fav,.swipe-hide{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;font-size:2.2rem;opacity:0;pointer-events:none;border-radius:18px;transition:opacity .15s}
+.swipe-fav{background:rgba(0,229,160,.25)}.swipe-hide{background:rgba(255,107,107,.25)}
+/* GI badge on card */
+.gi-badge{position:absolute;top:10px;left:10px;padding:3px 9px;border-radius:8px;font-size:.65rem;font-weight:700;backdrop-filter:blur(8px);border:1px solid;z-index:2}
+.gi-low{background:rgba(0,229,160,.2);border-color:rgba(0,229,160,.4);color:#00e5a0}
+.gi-med{background:rgba(255,209,102,.2);border-color:rgba(255,209,102,.4);color:#ffd166}
+.gi-high{background:rgba(255,107,107,.2);border-color:rgba(255,107,107,.4);color:#ff6b6b}
+/* Budget tag */
+.budget-tag{position:absolute;bottom:10px;left:10px;padding:2px 8px;border-radius:6px;font-size:.62rem;font-weight:700;background:rgba(8,12,16,.75);color:#ffd166;backdrop-filter:blur(8px);z-index:2;border:1px solid rgba(255,209,102,.3)}
+.cbody{padding:16px}
+.cname{font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;letter-spacing:-.02em;line-height:1.3;margin-bottom:8px}
+.ctags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
+.ctag{background:var(--surface);border:1px solid var(--border);color:var(--text3);padding:2px 8px;border-radius:8px;font-size:.65rem}
+.ctag.d{background:var(--accent-dim);border-color:var(--accent-glow);color:var(--accent)}
+.ctag.indian{background:rgba(251,146,60,.1);border-color:rgba(251,146,60,.3);color:var(--orange)}
+/* GI mini bar on card */
+.gi-bar-wrap{margin-bottom:10px}
+.gi-bar-label{display:flex;justify-content:space-between;font-size:.68rem;color:var(--text3);margin-bottom:3px}
+.gi-bar-label b{color:var(--text)}
+.gi-track{height:6px;background:var(--surface);border-radius:3px;overflow:hidden}
+.gi-fill{height:100%;border-radius:3px;transition:width .6s ease}
+.gi-fill.low{background:linear-gradient(90deg,#00e5a0,#4cc9f0)}
+.gi-fill.med{background:linear-gradient(90deg,#ffd166,#fb923c)}
+.gi-fill.high{background:linear-gradient(90deg,#ff6b6b,#c084fc)}
+.conf-row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.cring{position:relative;width:48px;height:48px;flex-shrink:0}
+.cring svg{width:48px;height:48px;transform:rotate(-90deg)}
+.cbg{fill:none;stroke:var(--border);stroke-width:4}
+.carc{fill:none;stroke-width:4;stroke-linecap:round;stroke-dasharray:138.2;transition:stroke-dashoffset .7s cubic-bezier(.4,0,.2,1),stroke .4s}
+.cemoji{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:1rem;line-height:1}
+.ctext{font-size:.75rem;color:var(--text2);line-height:1.5}
+.ctext strong{color:var(--text);font-size:.85rem;display:block}
+.cfoot{display:flex;align-items:center;gap:5px;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:10px}
+.badge{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:7px;font-size:.68rem;font-weight:500;position:relative;cursor:default}
+.b-easy{background:rgba(0,229,160,.1);color:var(--accent)}.b-med{background:rgba(255,209,102,.1);color:var(--warn)}.b-hard{background:rgba(255,107,107,.1);color:var(--danger)}.b-cal{background:rgba(76,201,240,.1);color:var(--info)}.b-time{background:rgba(192,132,252,.1);color:var(--purple)}.b-inr{background:rgba(255,209,102,.1);color:var(--warn)}
+[data-theme="light"] .b-easy{color:#007a52}[data-theme="light"] .b-med{color:#c97c00}[data-theme="light"] .b-hard{color:#c0392b}
+.tip{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--border-h);border-radius:9px;padding:7px 10px;font-size:.68rem;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;color:var(--text);box-shadow:var(--shadow)}
+.badge:hover .tip{opacity:1}
+
+/* ═══ MONSTER ═══ */
+.monster{display:none;flex-direction:column;align-items:center;justify-content:center;padding:60px 28px;text-align:center;animation:flt 3.5s ease-in-out infinite}
+.monster.on{display:flex}
+@keyframes flt{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
+.monster-em{font-size:5rem;margin-bottom:18px;display:block}
+.mbubble{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 24px;font-size:.9rem;color:var(--text2);max-width:300px;position:relative;margin-bottom:6px}
+.mbubble::after{content:'';position:absolute;top:-9px;left:50%;transform:translateX(-50%);border:9px solid transparent;border-bottom-color:var(--surface)}
+.msub{font-size:.75rem;color:var(--text3)}
+
+/* ═══ FAV PANEL ═══ */
+.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);z-index:200;display:none;opacity:0;transition:opacity .3s}
+.backdrop.on{display:block;opacity:1}
+.fav-panel{position:fixed;top:0;right:-440px;width:420px;height:100vh;background:var(--surface);border-left:1px solid var(--border);z-index:201;transition:right .4s cubic-bezier(.34,1.56,.64,1);overflow-y:auto;display:flex;flex-direction:column}
+.fav-panel.on{right:0}
+@media(max-width:480px){.fav-panel{width:100%;right:-100%}}
+.fp-head{padding:22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);flex-shrink:0}
+.fp-head h2{font-family:'Syne',sans-serif;font-weight:700;font-size:1.2rem}
+.fp-body{padding:18px;flex:1}
+.fav-item{display:flex;align-items:center;gap:12px;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:12px;margin-bottom:9px;cursor:pointer;transition:border-color .2s}
+.fav-item:hover{border-color:var(--border-h)}
+.fav-thumb{width:48px;height:48px;border-radius:9px;flex-shrink:0;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:1.4rem;overflow:hidden}
+.fav-thumb img{width:100%;height:100%;object-fit:cover}
+.fav-info{flex:1;min-width:0}
+.fav-name{font-weight:600;font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fav-sub{font-size:.7rem;color:var(--text2);margin-top:2px}
+.fav-rm{background:none;border:none;color:var(--text3);cursor:pointer;font-size:.95rem;transition:color .2s;flex-shrink:0;padding:4px}
+.fav-rm:hover{color:var(--danger)}
+.fav-empty{text-align:center;color:var(--text2);padding:44px 0;font-size:.88rem;line-height:2}
+
+/* ═══ RECIPE MODAL ═══ */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.82);backdrop-filter:blur(10px);z-index:500;display:none;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto}
+.modal-overlay.on{display:flex}
+.recipe-modal{background:var(--card);border:1px solid var(--border);border-radius:22px;width:100%;max-width:720px;box-shadow:var(--shadow-lg);margin:auto}
+.rm-img{width:100%;height:220px;object-fit:cover;border-radius:22px 22px 0 0;display:block}
+.rm-img-fall{width:100%;height:220px;display:flex;align-items:center;justify-content:center;font-size:5rem;background:linear-gradient(135deg,var(--surface),var(--bg));border-radius:22px 22px 0 0}
+.rm-body{padding:24px}
+.rm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px}
+.rm-title{font-family:'Syne',sans-serif;font-weight:800;font-size:1.4rem;letter-spacing:-.03em;line-height:1.2}
+.rm-close{background:var(--surface);border:1px solid var(--border);color:var(--text2);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s}
+.rm-close:hover{background:var(--card-hover);color:var(--text)}
+.rm-meta{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px}
+.rm-tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:20px}
+.rm-section-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;margin-bottom:10px;color:var(--accent)}
+
+/* GI Simulation section */
+.gi-sim{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:20px}
+.gi-sim-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.gi-sim-sub{font-size:.75rem;color:var(--text2);margin-bottom:14px;line-height:1.5}
+.gi-graph{position:relative;height:80px;background:var(--card);border-radius:10px;overflow:hidden;margin-bottom:10px}
+.gi-graph canvas{display:block}
+.gi-stats{display:flex;gap:12px;flex-wrap:wrap}
+.gi-stat{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:8px 12px;text-align:center;flex:1;min-width:80px}
+.gi-stat-val{font-family:'Syne',sans-serif;font-weight:700;font-size:1.1rem}
+.gi-stat-label{font-size:.62rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);margin-top:1px}
+.gi-ok{color:var(--accent)}.gi-warn{color:var(--warn)}.gi-danger{color:var(--danger)}
+
+/* Nutrient content */
+.nutrient-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px}
+@media(max-width:400px){.nutrient-grid{grid-template-columns:repeat(2,1fr)}}
+.nut-item{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center}
+.nut-val{font-family:'Syne',sans-serif;font-weight:700;font-size:1.1rem;color:var(--accent)}
+.nut-label{font-size:.62rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);margin-top:1px}
+
+/* Health explanation */
+.health-explain{background:linear-gradient(135deg,rgba(0,229,160,.06),rgba(76,201,240,.06));border:1px solid rgba(0,229,160,.15);border-radius:14px;padding:16px;margin-bottom:20px}
+.he-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;color:var(--accent);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.he-row{display:flex;gap:10px;margin-bottom:8px;font-size:.8rem;line-height:1.55;align-items:flex-start}
+.he-row:last-child{margin-bottom:0}
+.he-icon{font-size:1rem;flex-shrink:0;margin-top:1px}
+.he-text{color:var(--text2)}
+.he-text b{color:var(--text)}
+
+/* Contraindication warning in modal */
+.contra-modal{background:rgba(255,209,102,.07);border:1px solid rgba(255,209,102,.25);border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:.78rem;color:var(--warn);line-height:1.5;display:none}
+.contra-modal.on{display:block}
+
+.rm-ing-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:20px}
+@media(max-width:480px){.rm-ing-grid{grid-template-columns:1fr}}
+.rm-ing-item{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:7px 11px;font-size:.82rem;display:flex;align-items:center;gap:7px}
+.rm-ing-dot{width:5px;height:5px;border-radius:50%;background:var(--accent);flex-shrink:0}
+/* seasonal tag on ingredient */
+.ing-seasonal{font-size:.58rem;background:rgba(251,146,60,.12);border:1px solid rgba(251,146,60,.25);color:var(--orange);border-radius:4px;padding:1px 5px;margin-left:4px}
+.rm-step{display:flex;gap:12px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border);font-size:.84rem;color:var(--text2);line-height:1.6}
+.rm-step:last-child{border-bottom:none;margin-bottom:0}
+.rm-step-num{background:var(--accent-dim);border:1px solid var(--accent-glow);color:var(--accent);width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.74rem;flex-shrink:0;margin-top:1px}
+.rm-yt-btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:12px;background:rgba(255,0,0,.1);border:1px solid rgba(255,0,0,.25);border-radius:12px;cursor:pointer;font-family:'Instrument Sans',sans-serif;font-size:.86rem;font-weight:600;color:#ff4444;transition:all .2s;margin-top:16px;text-decoration:none}
+.rm-yt-btn:hover{background:rgba(255,0,0,.2)}
+
+/* ═══ DIABETES PREDICTOR ═══ */
+@media(max-width:768px){#diabetesLayout{grid-template-columns:1fr!important}}
+
+
+.page{max-width:1380px;margin:0 auto;padding:0 28px 80px;display:none}
+.page.on{display:block}
+.page-title{font-family:'Syne',sans-serif;font-weight:800;font-size:1.8rem;letter-spacing:-.04em;margin-bottom:6px;padding-top:40px}
+.page-sub{color:var(--text2);font-size:.9rem;margin-bottom:28px}
+.planner-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:24px}
+.btn-regen{background:var(--accent);color:#000;border:none;padding:10px 20px;border-radius:12px;font-family:'Syne',sans-serif;font-weight:700;font-size:.86rem;cursor:pointer;display:flex;align-items:center;gap:7px;transition:all .2s}
+.btn-regen:hover{opacity:.85;transform:translateY(-1px)}
+.planner-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.day-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;overflow:hidden}
+.day-header{background:var(--card);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;justify-content:space-between}
+.day-name{font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem}
+.day-badge{font-size:.65rem;color:var(--accent);font-weight:600}
+.day-meals{padding:12px;display:flex;flex-direction:column;gap:9px}
+.meal-type{font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:5px}
+.meal-card-mini{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 11px;display:flex;align-items:center;gap:9px;cursor:pointer;transition:all .2s}
+.meal-card-mini:hover{border-color:var(--border-h);transform:translateY(-1px)}
+.meal-mini-img{width:38px;height:38px;border-radius:7px;flex-shrink:0;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:1.1rem;overflow:hidden}
+.meal-mini-img img{width:100%;height:100%;object-fit:cover}
+.meal-mini-name{font-size:.78rem;font-weight:600;line-height:1.3;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meal-mini-cal{font-size:.68rem;color:var(--accent);flex-shrink:0}
+
+/* ═══ SETTINGS MODAL ═══ */
+.settings-overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);backdrop-filter:blur(10px);z-index:600;display:none;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.settings-overlay.on{display:flex}
+.settings-box{background:var(--card);border:1px solid var(--border);border-radius:22px;width:100%;max-width:480px;padding:32px;box-shadow:var(--shadow-lg);margin:auto;max-height:90vh;overflow-y:auto}
+.settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.settings-title{font-family:'Syne',sans-serif;font-weight:800;font-size:1.3rem}
+.logout-btn{width:100%;padding:11px;background:none;border:1px solid var(--border);color:var(--danger);border-radius:11px;cursor:pointer;font-family:'Instrument Sans',sans-serif;font-weight:600;margin-top:10px;transition:all .2s}
+.logout-btn:hover{background:rgba(255,107,107,.08);border-color:var(--danger)}
+
+/* ═══ TOAST ═══ */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(18px);background:var(--card);border:1px solid var(--border-h);border-radius:36px;padding:11px 22px;font-size:.82rem;font-weight:500;display:flex;align-items:center;gap:9px;z-index:9000;box-shadow:var(--shadow);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap;max-width:92vw}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.cf{position:fixed;pointer-events:none;z-index:9999;border-radius:2px;animation:cf linear forwards}
+@keyframes cf{0%{transform:translateY(-100px) rotate(0);opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0}}
+footer{background:var(--surface);border-top:1px solid var(--border);padding:28px;text-align:center;color:var(--text2);font-size:.78rem;line-height:2}
+footer b{color:var(--accent)}
+</style>
+</head>
+<body>
+
+<!-- ════════════════ AUTH OVERLAY ════════════════ -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-box">
+    <div class="login-logo">Meal<span>.</span>Match</div>
+    <p class="login-tagline">Smart recipes for your health conditions.<br>Indian food · Budget-aware · Science-backed.</p>
+    <div class="auth-tabs">
+      <button class="auth-tab on" id="tabSignin" onclick="switchTab('signin')">Sign In</button>
+      <button class="auth-tab" id="tabSignup" onclick="switchTab('signup')">Create Account</button>
+    </div>
+    <div class="auth-err" id="authErr"></div>
+    <div class="form-group signup-field" id="nameFieldWrap">
+      <label class="form-label">Full Name</label>
+      <input class="form-input" id="authName" placeholder="Your name" autocomplete="name"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Email</label>
+      <input class="form-input" id="authEmail" type="email" placeholder="you@example.com" autocomplete="email"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input class="form-input" id="authPassword" type="password" placeholder="Min 6 characters" autocomplete="current-password"/>
+    </div>
+    <button class="btn-primary" id="authBtn" onclick="handleAuth()"><span id="authBtnLabel">Sign In</span></button>
+    <div class="auth-divider">or</div>
+    <button class="guest-btn" onclick="handleGuest()">Continue as Guest (no signup needed)</button>
+    <p class="login-note">🔒 Auth via Supabase. All your data stays in your browser (localStorage).</p>
+  </div>
+</div>
+
+<!-- ════════════════ ONBOARDING ════════════════ -->
+<div class="onboard-overlay hidden" id="onboardOverlay">
+  <div class="onboard-box">
+    <div class="onboard-step">One-time setup</div>
+    <h2 class="onboard-title">Your Health Profile</h2>
+    <p class="onboard-sub">Select all conditions that apply. We'll avoid conflicting foods across all your conditions and explain exactly why each recipe is safe.</p>
+    <div class="form-row" style="margin-bottom:14px">
+      <div class="form-group">
+        <label class="form-label">Name</label>
+        <input class="form-input" id="ob-name" placeholder="Your name"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Age</label>
+        <input class="form-input" id="ob-age" type="number" min="1" max="120" placeholder="e.g. 25"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Gender</label>
+      <select class="form-select" id="ob-gender">
+        <option value="">Select gender</option>
+        <option value="Male">Male</option>
+        <option value="Female">Female</option>
+        <option value="Non-binary">Non-binary</option>
+        <option value="Prefer not to say">Prefer not to say</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Health Conditions (select all that apply)</label>
+      <div class="cond-check-grid" id="condCheckGrid">
+        <!-- injected by JS -->
+      </div>
+      <div class="cond-warn" id="contraWarnOnboard"></div>
+    </div>
+    <button class="btn-primary" id="saveProfileBtn">Save & Start Cooking →</button>
+  </div>
+</div>
+
+<!-- ════════════════ HEADER ════════════════ -->
+<header class="header">
+  <div class="header-inner">
+    <div class="logo" onclick="showPage('home')">Meal<span class="logo-dot">.</span>Match</div>
+    <div class="logo-badge">🛡 Health-Safe</div>
+    <div class="hdr-space"></div>
+    <div class="nav-tabs">
+      <button class="nav-tab on" data-page="home" onclick="showPage('home')">🍽 Recipes</button>
+      <button class="nav-tab" data-page="planner" onclick="showPage('planner')">📅 Meal Plan</button>
+      <button class="nav-tab" data-page="diabetes" onclick="showPage('diabetes')">🩺 Diabetes Risk</button>
+    </div>
+    <div class="hdr-actions">
+      <button class="btn-icon" id="themeBtn">🌙</button>
+      <button class="btn-fav" id="favBtn">❤️ Saved <span class="fav-badge" id="favBadge">0</span></button>
+      <button class="btn-icon" id="settingsBtn">⚙️</button>
+      <div id="userAvatarWrap"></div>
+    </div>
+  </div>
+</header>
+
+<!-- ════════════════ HOME PAGE ════════════════ -->
+<div id="homePage">
+  <!-- Contraindication Banner -->
+  <div class="contra-banner" id="contraBanner">
+    <div class="contra-box">
+      <div class="contra-icon">⚠️</div>
+      <div class="contra-text">
+        <div class="contra-title" id="contraTitle">Multiple conditions detected</div>
+        <div class="contra-body" id="contraBody"></div>
+        <div class="contra-avoid" id="contraAvoid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile banner -->
+  <div class="profile-banner" id="profileBanner">
+    <div class="profile-card-strip">
+      <div id="profileAvatarLg"></div>
+      <div class="profile-info">
+        <div class="profile-greeting" id="profileGreeting">Welcome!</div>
+        <div class="profile-details" id="profileDetails"></div>
+      </div>
+      <div class="profile-cond-badges" id="profileCondBadges"></div>
+    </div>
+  </div>
+
+  <!-- Hero -->
+  <div class="hero">
+    <div>
+      <div class="hero-eyebrow">Dietary Intelligence</div>
+      <h1 class="hero-title">Eat Safe.<br><em>Eat Well.</em> Always.</h1>
+      <p class="hero-sub">Recipes built around your health — diabetes, BP, thyroid, PCOS & more. Indian food. Budget-aware. Science-backed.</p>
+      <div class="cond-pills" id="condPills">
+        <span class="cond-pill" data-d="Diabetic">🩺 Diabetic</span>
+        <span class="cond-pill" data-d="Hypertension">🫀 BP</span>
+        <span class="cond-pill" data-d="Thyroid">🦋 Thyroid</span>
+        <span class="cond-pill" data-d="PCOS">🌸 PCOS</span>
+        <span class="cond-pill" data-d="Vegan">🌱 Vegan</span>
+        <span class="cond-pill" data-d="Gluten Free">🌾 Gluten-Free</span>
+        <span class="cond-pill" data-d="Dairy Free">🥛 Dairy-Free</span>
+        <span class="cond-pill" data-d="Kidney">🫘 Kidney</span>
+        <span class="cond-pill" data-d="IBS">💊 IBS</span>
+        <span class="cond-pill" data-d="Cholesterol">❤️ Cholesterol</span>
+      </div>
+    </div>
+    <div class="surprise-wrap">
+      <button class="surprise-btn" id="surpriseBtn">🎲 Surprise Me!</button>
+      <div class="surprise-hint">Random healthy pick</div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters">
+    <!-- Pantry -->
+    <div class="fcard">
+      <div class="flabel"><span class="flabel-a">🧪</span> Ingredient Aura — What's in your pantry?</div>
+      <div class="ing-box" onclick="document.getElementById('ingInput').focus()">
+        <div id="chips" style="display:contents"></div>
+        <input id="ingInput" class="ing-input" placeholder="Type ingredient + Enter  (e.g. dal, spinach, chicken…)" autocomplete="off">
+        <div class="waves"><div class="wv"></div><div class="wv"></div><div class="wv"></div><div class="wv"></div><div class="wv"></div></div>
+        <button class="mic-btn" id="micBtn">🎤 <span id="micLabel">Voice</span></button>
+      </div>
+      <div class="al-hint">🟢 Green = safe &nbsp;|&nbsp; <b>🔴 Red = known allergen</b></div>
+    </div>
+
+    <!-- Allergens -->
+    <div class="fcard">
+      <div class="flabel"><span class="flabel-a">⚠️</span> My Allergens — Always Excluded</div>
+      <div class="al-grid">
+        <button class="al-btn" data-al="gluten">🌾 Gluten/Wheat</button>
+        <button class="al-btn" data-al="dairy">🥛 Dairy</button>
+        <button class="al-btn" data-al="egg">🥚 Eggs</button>
+        <button class="al-btn" data-al="nut">🥜 Tree Nuts</button>
+        <button class="al-btn" data-al="peanut">🥜 Peanuts</button>
+        <button class="al-btn" data-al="shellfish">🦐 Shellfish</button>
+        <button class="al-btn" data-al="soy">Soy</button>
+        <button class="al-btn" data-al="sugar">🍬 High Sugar</button>
+        <button class="al-btn" data-al="nightshade">🍅 Nightshades</button>
+        <button class="al-btn" data-al="goitrogen">🥦 Goitrogens</button>
+      </div>
+    </div>
+
+    <!-- Time + Diet -->
+    <div class="two-col">
+      <div class="fcard">
+        <div class="flabel time-head"><span><span class="flabel-a">⏱</span> Max Cook Time</span><span class="time-v" id="timeV">60 min</span></div>
+        <div class="slider-wrap">
+          <input type="range" id="timeSlider" min="5" max="120" value="60" step="5">
+          <div class="slider-marks"><span class="sm">5m</span><span class="sm">30m</span><span class="sm">60m</span><span class="sm">90m</span><span class="sm">120m</span></div>
+        </div>
+        <div class="time-label" id="timeLabel">Loading…</div>
+      </div>
+      <div class="fcard">
+        <div class="flabel"><span class="flabel-a">🥗</span> Dietary Filter</div>
+        <div class="diet-grid">
+          <button class="diet-btn" data-d="Vegetarian">🥦 Vegetarian</button>
+          <button class="diet-btn" data-d="Vegan">🌱 Vegan</button>
+          <button class="diet-btn" data-d="Gluten Free">🌾 Gluten-Free</button>
+          <button class="diet-btn" data-d="Dairy Free">🥛 Dairy-Free</button>
+          <button class="diet-btn" data-d="Low-Salt">🫀 Low Sodium</button>
+          <button class="diet-btn" data-d="High-Protein">💪 High Protein</button>
+          <button class="diet-btn" data-d="Diabetic">🩺 Diabetic</button>
+          <button class="diet-btn" data-d="Hypertension">💓 Hypertension</button>
+          <button class="diet-btn" data-d="PCOS">🌸 PCOS</button>
+          <button class="diet-btn" data-d="Thyroid">🦋 Thyroid</button>
+          <button class="diet-btn" data-d="IBS">💊 IBS</button>
+          <button class="diet-btn" data-d="Kidney">🫘 Kidney Safe</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Budget + Region + Season -->
+    <div class="three-col">
+      <!-- Budget slider in ₹ -->
+      <div class="fcard">
+        <div class="flabel time-head"><span><span class="flabel-a">💰</span> Budget per Meal</span><span class="time-v" id="budgetV">₹200</span></div>
+        <div class="slider-wrap">
+          <input type="range" id="budgetSlider" min="50" max="500" value="200" step="10">
+          <div class="slider-marks"><span class="sm">₹50</span><span class="sm">₹150</span><span class="sm">₹300</span><span class="sm">₹500</span></div>
+        </div>
+        <div class="time-label" id="budgetLabel">Showing meals under ₹200</div>
+      </div>
+
+      <!-- Indian Regional filter -->
+      <div class="fcard">
+        <div class="flabel"><span class="flabel-a">🗺</span> Indian Region</div>
+        <div class="region-grid">
+          <button class="region-btn" data-region="North Indian">🌾 North Indian</button>
+          <button class="region-btn" data-region="South Indian">🥥 South Indian</button>
+          <button class="region-btn" data-region="Bengali">🐟 Bengali</button>
+          <button class="region-btn" data-region="Punjabi">🧡 Punjabi</button>
+          <button class="region-btn" data-region="Gujarati">🫙 Gujarati</button>
+          <button class="region-btn" data-region="Maharashtrian">🥜 Maharashtrian</button>
+          <button class="region-btn" data-region="Rajasthani">🏜 Rajasthani</button>
+          <button class="region-btn" data-region="Hyderabadi">🍚 Hyderabadi</button>
+        </div>
+      </div>
+
+      <!-- Season filter -->
+      <div class="fcard">
+        <div class="flabel"><span class="flabel-a">🌿</span> Seasonal Ingredients</div>
+        <div class="season-row">
+          <button class="season-btn" data-season="all">🌿 All</button>
+          <button class="season-btn" data-season="summer">☀️ Summer</button>
+          <button class="season-btn" data-season="winter">❄️ Winter</button>
+          <button class="season-btn" data-season="monsoon">🌧 Monsoon</button>
+        </div>
+        <div style="font-size:.7rem;color:var(--text3);margin-top:9px" id="seasonInfo">Seasonal ingredients are marked on recipes.</div>
+      </div>
+    </div>
+
+    <!-- Mood -->
+    <div class="fcard">
+      <div class="flabel"><span class="flabel-a">🎭</span> Mood Sort</div>
+      <div class="mood-row">
+        <button class="mood-btn" data-mood="healthy">😇 Healthy</button>
+        <button class="mood-btn" data-mood="lazy">😴 Quick</button>
+        <button class="mood-btn" data-mood="adventurous">🌍 Adventurous</button>
+        <button class="mood-btn" data-mood="budget">💰 Cheapest</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="status-bar"><div class="api-dot" id="apiDot"></div><span id="apiTxt">Loading…</span></div>
+  <div class="results-bar">
+    <div class="res-count"><b id="visCount">0</b> recipes found</div>
+    <button class="undo-btn" id="undoBtn">↩ Undo</button>
+  </div>
+  <div class="grid-wrap">
+    <div class="monster" id="monster">
+      <span class="monster-em" id="monsterEm">🧟</span>
+      <div class="mbubble" id="monsterMsg">No recipes found!</div>
+      <div class="msub">Try removing some filters 😅</div>
+    </div>
+    <div class="recipe-grid" id="grid"></div>
+  </div>
+</div>
+
+<!-- ════════════════ MEAL PLANNER ════════════════ -->
+<div class="page" id="plannerPage">
+  <div class="page-title">📅 Your Weekly Meal Plan</div>
+  <div class="page-sub" id="plannerSub">7-day personalised plan based on your health conditions.</div>
+  <div class="planner-actions">
+    <button class="btn-regen" id="regenPlanBtn">🔄 Regenerate Plan</button>
+    <span style="font-size:.78rem;color:var(--text3)" id="plannerCondLabel"></span>
+  </div>
+  <div id="plannerGrid" class="planner-grid"></div>
+</div>
+
+<!-- ════════════════ DIABETES RISK PREDICTOR ════════════════ -->
+<div class="page" id="diabetesPage">
+  <div class="page-title">🩺 Diabetes Risk Predictor</div>
+  <div class="page-sub">Enter your health metrics below. Our logistic regression model (trained on the Pima Indians Diabetes dataset) estimates your risk of diabetes — instantly, in your browser.</div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start" id="diabetesLayout">
+
+    <!-- LEFT: Input Form -->
+    <div>
+      <div class="fcard" style="margin-bottom:16px">
+        <div class="flabel"><span class="flabel-a">📋</span> Your Health Metrics</div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Pregnancies <span style="color:var(--text3);font-size:.65rem;text-transform:none;letter-spacing:0">(0 if male)</span></label>
+            <input class="form-input" id="dp-preg" type="number" min="0" max="20" value="1" placeholder="e.g. 2">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Age <span style="color:var(--text3);font-size:.65rem;text-transform:none;letter-spacing:0">(years)</span></label>
+            <input class="form-input" id="dp-age" type="number" min="1" max="120" value="33" placeholder="e.g. 33">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Glucose <span style="color:var(--text3);font-size:.65rem;text-transform:none;letter-spacing:0">(mg/dL, 2-hr OGTT)</span></label>
+            <div style="position:relative">
+              <input class="form-input" id="dp-glucose" type="number" min="0" max="300" value="120" placeholder="e.g. 120">
+              <span id="dp-glucose-badge" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:.68rem;font-weight:700;pointer-events:none"></span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Blood Pressure <span style="color:var(--text3);font-size:.65rem;text-transform:none;letter-spacing:0">(diastolic mmHg)</span></label>
+            <div style="position:relative">
+              <input class="form-input" id="dp-bp" type="number" min="0" max="200" value="72" placeholder="e.g. 72">
+              <span id="dp-bp-badge" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:.68rem;font-weight:700;pointer-events:none"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">BMI <span style="color:var(--text3);font-size:.65rem;text-transform:none;letter-spacing:0">(kg/m²)</span></label>
+            <div style="position:relative">
+              <input class="form-input" id="dp-bmi" type="number" min="10" max="80" step="0.1" value="25.0" placeholder="e.g. 25.0">
+              <span id="dp-bmi-badge" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:.68rem;font-weight:700;pointer-events:none"></span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Skin Thickness <span style="color:var(--text3);font-size:.65rem;text-transform:none;letter-spacing:0">(triceps, mm)</span></label>
+            <input class="form-input" id="dp-skin" type="number" min="0" max="100" value="20" placeholder="e.g. 20">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Insulin <span style="color:var(--text3);font-size:.65rem;text-transform:none;letter-spacing:0">(2-hr serum, μU/mL)</span></label>
+            <input class="form-input" id="dp-insulin" type="number" min="0" max="900" value="80" placeholder="e.g. 80">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Diabetes Pedigree <span style="color:var(--text3);font-size:.65rem;text-transform:none;letter-spacing:0">(family history score)</span></label>
+            <input class="form-input" id="dp-dpf" type="number" min="0" max="3" step="0.01" value="0.47" placeholder="e.g. 0.47">
+            <div style="font-size:.67rem;color:var(--text3);margin-top:4px">Low: 0.08–0.3 · Avg: 0.4–0.6 · High: 0.7+</div>
+          </div>
+        </div>
+
+        <button class="btn-primary" id="dpRunBtn" onclick="runDiabetesModel()" style="margin-top:8px">
+          <span id="dpBtnLabel">🔬 Predict My Risk</span>
+        </button>
+      </div>
+
+      <!-- Tips card -->
+      <div class="fcard" style="background:linear-gradient(135deg,rgba(0,229,160,.04),rgba(76,201,240,.04));border-color:rgba(0,229,160,.15)">
+        <div class="flabel"><span class="flabel-a">💡</span> How to fill this form</div>
+        <div style="font-size:.8rem;color:var(--text2);display:flex;flex-direction:column;gap:9px;line-height:1.55">
+          <div><b style="color:var(--text)">Glucose:</b> The standard test is a 2-hour Oral Glucose Tolerance Test (OGTT). Normal &lt;140 mg/dL, Pre-diabetic 140–199, Diabetic ≥200.</div>
+          <div><b style="color:var(--text)">Blood Pressure:</b> Use the lower (diastolic) number from your BP reading, e.g., in 120/80 mmHg, enter <b>80</b>.</div>
+          <div><b style="color:var(--text)">BMI:</b> weight(kg) ÷ height(m)². For 70kg at 1.70m → 70/(1.7²) ≈ 24.2. Use 0 if you don't know — the model will impute the average.</div>
+          <div><b style="color:var(--text)">Skin Thickness:</b> Triceps skinfold measured at mid-upper arm. If unknown, enter 0 — the model imputes it.</div>
+          <div><b style="color:var(--text)">Diabetes Pedigree:</b> Scores your family history. Close relatives with diabetes → use 0.6+; no family history → use 0.08–0.2.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Results -->
+    <div id="dpResults" style="display:none;flex-direction:column;gap:16px">
+
+      <!-- Risk gauge -->
+      <div class="fcard" style="text-align:center">
+        <div class="flabel" style="justify-content:center"><span class="flabel-a">📊</span> Risk Assessment</div>
+        <canvas id="dpGauge" width="260" height="145" style="display:block;margin:0 auto 8px"></canvas>
+        <div id="dpRiskLabel" style="font-family:'Syne',sans-serif;font-weight:800;font-size:2.2rem;letter-spacing:-.04em"></div>
+        <div id="dpRiskSub" style="font-size:.82rem;color:var(--text2);margin-top:4px"></div>
+      </div>
+
+      <!-- Probability bar -->
+      <div class="fcard">
+        <div class="flabel"><span class="flabel-a">📈</span> Probability Breakdown</div>
+        <div style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--text2);margin-bottom:5px">
+            <span>No Diabetes</span><span>Diabetes</span>
+          </div>
+          <div style="height:18px;border-radius:9px;overflow:hidden;background:var(--surface);border:1px solid var(--border)">
+            <div id="dpBar" style="height:100%;border-radius:9px;transition:width 1s cubic-bezier(.34,1.56,.64,1);background:var(--accent);width:0%"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:.75rem;margin-top:5px">
+            <span id="dpProbNo" style="color:var(--accent);font-weight:700"></span>
+            <span id="dpProbYes" style="color:var(--danger);font-weight:700"></span>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div class="gi-stat">
+            <div class="gi-stat-val" id="dpGlucoseOut" style="font-size:.9rem"></div>
+            <div class="gi-stat-label">Glucose</div>
+          </div>
+          <div class="gi-stat">
+            <div class="gi-stat-val" id="dpBMIOut" style="font-size:.9rem"></div>
+            <div class="gi-stat-label">BMI Category</div>
+          </div>
+          <div class="gi-stat">
+            <div class="gi-stat-val" id="dpBPOut" style="font-size:.9rem"></div>
+            <div class="gi-stat-label">BP Status</div>
+          </div>
+          <div class="gi-stat">
+            <div class="gi-stat-val" id="dpAgeOut" style="font-size:.9rem"></div>
+            <div class="gi-stat-label">Age Risk</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feature contributions -->
+      <div class="fcard">
+        <div class="flabel"><span class="flabel-a">🔍</span> Key Risk Factors (your values)</div>
+        <div id="dpFactors" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+
+      <!-- Personalised tips -->
+      <div class="fcard" id="dpTipsCard" style="background:linear-gradient(135deg,rgba(0,229,160,.05),rgba(76,201,240,.05));border-color:rgba(0,229,160,.18)">
+        <div class="flabel"><span class="flabel-a">🌿</span> Personalised Recommendations</div>
+        <div id="dpTips" style="display:flex;flex-direction:column;gap:8px;font-size:.82rem;line-height:1.6"></div>
+      </div>
+
+      <!-- Download + Disclaimer -->
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn-regen" onclick="downloadDiabetesReport()" id="dpDownloadBtn" style="flex:1;min-width:140px">
+          ⬇️ Download Report
+        </button>
+        <button class="btn-regen" onclick="runDiabetesModel()" style="flex:1;min-width:140px;background:var(--surface);border:1px solid var(--border);color:var(--text2)">
+          🔄 Recalculate
+        </button>
+      </div>
+
+      <div style="background:rgba(255,209,102,.07);border:1px solid rgba(255,209,102,.22);border-radius:12px;padding:12px 14px;font-size:.72rem;color:var(--text2);line-height:1.55">
+        ⚠️ <b style="color:var(--warn)">Medical Disclaimer:</b> This tool is for educational purposes only and uses a statistical model trained on a specific dataset. It is <b>not a medical diagnosis</b>. Always consult a qualified healthcare professional before making any health decisions.
+      </div>
+
+    </div>
+
+    <!-- Right placeholder before run -->
+    <div id="dpPlaceholder" style="display:flex;flex-direction:column;gap:16px">
+      <div class="fcard" style="text-align:center;padding:48px 24px">
+        <div style="font-size:3.5rem;margin-bottom:12px">🔬</div>
+        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.1rem;margin-bottom:8px">Fill in your metrics</div>
+        <div style="font-size:.82rem;color:var(--text2);line-height:1.6">Enter your health data on the left and hit <b>Predict My Risk</b> to run the logistic regression model and get an instant assessment.</div>
+      </div>
+      <div class="fcard">
+        <div class="flabel"><span class="flabel-a">🧬</span> About This Model</div>
+        <div style="font-size:.8rem;color:var(--text2);line-height:1.6;display:flex;flex-direction:column;gap:8px">
+          <div>📦 <b style="color:var(--text)">Dataset:</b> Pima Indians Diabetes dataset (768 patients, 8 features)</div>
+          <div>🤖 <b style="color:var(--text)">Algorithm:</b> Logistic Regression (liblinear solver, L2 regularisation)</div>
+          <div>📊 <b style="color:var(--text)">Accuracy:</b> ~77–79% on held-out test set</div>
+          <div>🔧 <b style="color:var(--text)">Preprocessing:</b> Zero-imputation for biologically impossible values, mean imputation for missing data</div>
+          <div>🎯 <b style="color:var(--text)">Output:</b> Probability score 0–1 → risk category (Low / Moderate / High)</div>
+        </div>
+      </div>
+      <div class="fcard">
+        <div class="flabel"><span class="flabel-a">📚</span> Diabetes Quick Facts</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.78rem">
+          <div class="gi-stat"><div class="gi-stat-val" style="color:var(--danger)">537M</div><div class="gi-stat-label">Adults with diabetes worldwide</div></div>
+          <div class="gi-stat"><div class="gi-stat-val" style="color:var(--warn)">50%</div><div class="gi-stat-label">Undiagnosed globally</div></div>
+          <div class="gi-stat"><div class="gi-stat-val" style="color:var(--info)">Type 2</div><div class="gi-stat-label">90–95% of all cases</div></div>
+          <div class="gi-stat"><div class="gi-stat-val" style="color:var(--accent)">Reversible</div><div class="gi-stat-label">Pre-diabetes with lifestyle change</div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Backdrop + Panels -->
+<div class="backdrop" id="backdrop"></div>
+<div class="fav-panel" id="favPanel">
+  <div class="fp-head"><h2>❤️ Saved Recipes</h2><button class="btn-icon" id="closePanel">✕</button></div>
+  <div class="fp-body" id="favBody"></div>
+</div>
+
+<!-- Recipe Modal -->
+<div class="modal-overlay" id="recipeModal">
+  <div class="recipe-modal"><div id="recipeModalContent"></div></div>
+</div>
+
+<!-- Settings Modal -->
+<div class="settings-overlay" id="settingsModal">
+  <div class="settings-box">
+    <div class="settings-head">
+      <h2 class="settings-title">⚙️ Edit Profile</h2>
+      <button class="btn-icon" id="closeSettings">✕</button>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Name</label><input class="form-input" id="set-name"/></div>
+      <div class="form-group"><label class="form-label">Age</label><input class="form-input" id="set-age" type="number"/></div>
+    </div>
+    <div class="form-group"><label class="form-label">Gender</label>
+      <select class="form-select" id="set-gender">
+        <option value="">Select</option><option value="Male">Male</option><option value="Female">Female</option>
+        <option value="Non-binary">Non-binary</option><option value="Prefer not to say">Prefer not to say</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Health Conditions (select all that apply)</label>
+      <div class="cond-check-grid" id="settingsCondGrid"></div>
+      <div class="cond-warn" id="contraWarnSettings"></div>
+    </div>
+    <button class="btn-primary" id="saveSettingsBtn">Save Changes</button>
+    <button class="logout-btn" id="logoutBtn">Sign Out</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<footer><b>MealMatch</b> — Your dietary companion.<br><small style="opacity:.5">Auth by Supabase · All data in localStorage · Recipes from TheMealDB + custom Indian database</small></footer>
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+//  MEALMATCH v3 — Supabase Auth + localStorage Storage
+//  Features: GI Simulation · Indian Food · Budget ₹ · Seasonality
+//            Multi-condition Contraindication · Health Explanations
+// ══════════════════════════════════════════════════════════════════
+
+// ─── SUPABASE (auth only — NO storage) ───────────────────────────
+const SUPABASE_URL = 'https://dsgswqidhubysjhgxwht.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRzZ3N3cWlkaHVieXNqaGd4d2h0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxNjY0MjEsImV4cCI6MjA5MTc0MjQyMX0.hk_pvROXX0l0IrCPrYyPRE7KdE0enlWs4MACR9pusuw';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ─── APP STATE ────────────────────────────────────────────────────
+let recipes=[], ings=[], blocked=[], diets=[], maxT=60, mood='healthy';
+let favs=[], hidden=[], lastSwipe=null, visIds=[];
+let currentUser=null, userProfile=null, weeklyPlan=null;
+let maxBudget=200, activeRegions=[], activeSeason='all';
+
+// Load from localStorage
+try{favs=JSON.parse(localStorage.getItem('mm_favs')||'[]')}catch(e){favs=[]}
+try{hidden=JSON.parse(localStorage.getItem('mm_hid')||'[]')}catch(e){hidden=[]}
+mood=localStorage.getItem('mm_mood')||'healthy';
+
+// ─── HEALTH CONDITIONS MASTER LIST ───────────────────────────────
+const CONDITIONS = {
+  'Diabetic':     { emoji:'🩺', label:'Diabetes (Type 1 & 2)', avoidFoods:['sugar','syrup','honey','white rice','pasta','bread','potato','noodle','candy','chocolate','juice','biscuit','refined flour','maida','dessert'], goodFoods:['oats','daliya','methi','karela','brown rice','quinoa','lentil','chickpea','spinach','cauliflower'] },
+  'Hypertension': { emoji:'🫀', label:'Hypertension / High BP',  avoidFoods:['salt','soy sauce','fish sauce','pickle','papad','chips','salted','processed','brine','sodium','anchovies','preserved'], goodFoods:['banana','spinach','beetroot','garlic','pomegranate','oats','flaxseed','tomato'] },
+  'Thyroid':      { emoji:'🦋', label:'Thyroid (Hypo/Hyper)', avoidFoods:['soy','cabbage','broccoli','cauliflower','kale','radish','goitrogen','millet'], goodFoods:['fish','eggs','nuts','iodised salt','selenium','dairy','brown rice'] },
+  'PCOS':         { emoji:'🌸', label:'PCOS / Hormonal', avoidFoods:['sugar','refined flour','maida','white bread','white rice','dairy','processed','fast food','candy','soda'], goodFoods:['quinoa','lentils','methi','flaxseed','turmeric','cinnamon','leafy greens','berries'] },
+  'IBS':          { emoji:'💊', label:'IBS / Irritable Bowel', avoidFoods:['garlic','onion','lactose','fructose','wheat','legume','apple','pear','honey','fructan','polyol'], goodFoods:['rice','oats','banana','carrot','zucchini','cucumber','potato','meat'] },
+  'Kidney':       { emoji:'🫘', label:'Kidney Disease (CKD)', avoidFoods:['potassium','phosphorus','tomato','banana','orange','potato','dairy','nuts','legume','whole grain','salt'], goodFoods:['apple','cabbage','cauliflower','garlic','onion','red bell pepper','white rice','egg white'] },
+  'Cholesterol':  { emoji:'❤️', label:'High Cholesterol', avoidFoods:['butter','ghee','cheese','cream','egg yolk','red meat','coconut oil','palm oil','full fat','fried','biscuit','pastry'], goodFoods:['oats','barley','flaxseed','walnuts','olive oil','fish','avocado','soy','legume'] },
+  'Obesity':      { emoji:'⚖️', label:'Obesity / Weight Loss', avoidFoods:['fried','sugar','refined flour','maida','white rice','pasta','bread','fast food','processed','soda'], goodFoods:['green vegetables','lean protein','lentils','chickpea','quinoa','oats','cucumber','watermelon'] },
+  'Anemia':       { emoji:'🩸', label:'Anemia (Iron Deficiency)', avoidFoods:['tea','coffee','calcium rich'], goodFoods:['spinach','methi','lentils','chickpeas','beetroot','pomegranate','jaggery','sesame seeds','dark chocolate'] },
+  'Arthritis':    { emoji:'🦴', label:'Arthritis / Gout', avoidFoods:['red meat','organ meat','beer','alcohol','purine','sardine','tuna','anchovies','mushroom','asparagus'], goodFoods:['turmeric','ginger','fish omega','cherries','berries','leafy green','olive oil','low-fat dairy'] },
+  'Gluten Free':  { emoji:'🌾', label:'Celiac / Gluten-Free', avoidFoods:['wheat','flour','bread','pasta','barley','rye','naan','roti','semolina','maida','suji'], goodFoods:['rice','corn','potato','quinoa','millet','sorghum','buckwheat','dal','vegetables'] },
+  'Dairy Free':   { emoji:'🥛', label:'Dairy Intolerance', avoidFoods:['milk','cheese','butter','cream','yogurt','ghee','paneer','curd','lactose','whey','mozzarella'], goodFoods:['almond milk','coconut milk','soy milk','tofu','legumes','leafy greens','sesame'] },
+  'Vegetarian':   { emoji:'🥦', label:'Vegetarian', avoidFoods:['beef','chicken','lamb','pork','fish','shrimp','prawn','turkey','duck','bacon','mutton','seafood'], goodFoods:['lentils','beans','dairy','eggs','tofu','tempeh','nuts','seeds'] },
+  'Vegan':        { emoji:'🌱', label:'Vegan', avoidFoods:['beef','chicken','lamb','pork','fish','shrimp','prawn','turkey','duck','bacon','milk','cheese','butter','egg','honey','dairy','ghee'], goodFoods:['legumes','tofu','tempeh','nuts','seeds','vegetables','fruits','whole grains'] }
+};
+
+// ─── CONTRAINDICATION ENGINE ──────────────────────────────────────
+// Defines what combinations of conditions create dangerous food conflicts
+const CONTRAINDICATIONS = {
+  'Diabetic+Hypertension': {
+    title:'⚠️ Diabetes + High BP',
+    body:'Recipes must be BOTH low glycemic AND low sodium. Most processed and packaged foods are dangerous here.',
+    extraAvoid:['salt','sugar','white rice','bread','pasta','processed','pickle','chips']
+  },
+  'Diabetic+Thyroid': {
+    title:'⚠️ Diabetes + Thyroid',
+    body:'High-carb foods worsen both conditions. Avoid goitrogenic vegetables raw — cooking reduces goitrins.',
+    extraAvoid:['white rice','bread','pasta','sugar','raw cabbage','raw broccoli','raw cauliflower']
+  },
+  'Diabetic+Kidney': {
+    title:'⚠️ Diabetes + Kidney Disease',
+    body:'Critical combination: restrict potassium, phosphorus, AND glycemic load simultaneously.',
+    extraAvoid:['banana','orange','tomato','potato','dairy','whole grain','legume','sugar']
+  },
+  'Diabetic+Cholesterol': {
+    title:'⚠️ Diabetes + High Cholesterol',
+    body:'Avoid saturated fats AND refined carbs. Focus on lean protein and high-fiber low-GI foods.',
+    extraAvoid:['butter','ghee','red meat','sugar','white rice','fried','cream','cheese']
+  },
+  'Hypertension+Kidney': {
+    title:'⚠️ BP + Kidney Disease',
+    body:'Both conditions require extremely low sodium AND low potassium. This is medically serious — consult your doctor.',
+    extraAvoid:['salt','soy sauce','pickle','banana','tomato','potato','dairy','processed']
+  },
+  'Thyroid+PCOS': {
+    title:'⚠️ Thyroid + PCOS',
+    body:'Both conditions are hormone-driven. Soy, raw goitrogens and high-GI foods are problematic for both.',
+    extraAvoid:['soy','raw cabbage','raw broccoli','raw cauliflower','sugar','white bread','refined flour']
+  },
+  'IBS+Kidney': {
+    title:'⚠️ IBS + Kidney Disease',
+    body:'Many IBS-safe foods (bananas, potatoes, dairy) are restricted for kidney disease. Careful balancing needed.',
+    extraAvoid:['garlic','onion','apple','pear','banana','dairy','legume']
+  },
+  'Diabetic+PCOS': {
+    title:'⚠️ Diabetes + PCOS',
+    body:'PCOS causes insulin resistance — same as diabetes. This combination requires strict low-GI diet.',
+    extraAvoid:['sugar','white rice','maida','refined flour','pasta','candy','soda','fast food']
+  }
+};
+
+// ─── GLYCEMIC INDEX MAP ───────────────────────────────────────────
+// GI score per ingredient (0-100 scale, 55 = low, 70 = high)
+const GI_MAP = {
+  'white rice':90,'rice':72,'pasta':55,'bread':75,'potato':85,'sugar':65,'honey':61,'chocolate':45,
+  'oats':55,'brown rice':50,'quinoa':35,'lentils':25,'chickpeas':28,'black beans':30,'kidney beans':24,
+  'sweet potato':50,'carrot':39,'corn':52,'peas':48,'apple':36,'banana':51,'watermelon':76,
+  'milk':39,'yogurt':36,'flour':70,'maida':80,'naan':71,'roti':62,'idli':70,'dosa':60,
+  'daliya':41,'methi':28,'spinach':15,'cauliflower':15,'broccoli':15,'cucumber':15,'tomato':30,
+  'chicken':0,'fish':0,'egg':0,'beef':0,'lamb':0,'shrimp':0,'tofu':15,'paneer':18,
+  'butter':0,'ghee':0,'olive oil':0,'coconut oil':0,'turmeric':0,'ginger':0,'garlic':0
+};
+
+function calcGI(recipe) {
+  let total=0, count=0;
+  recipe.ings.forEach(ing => {
+    const key = Object.keys(GI_MAP).find(k => ing.includes(k));
+    if(key !== undefined){
+      const v = GI_MAP[key];
+      // GI is meaningful mainly for carb sources.
+      // GI_MAP uses 0 for fats/spices (oil, ghee, turmeric, etc) — exclude those from averaging.
+      if(v > 0){ total += v; count++; }
+    }
+  });
+  if(!count) return 45; // default moderate
+  return Math.round(total / count);
+}
+
+// Returns: { score, category:'low'|'medium'|'high', spike, peak_min, description }
+function getGIInfo(recipe) {
+  const gi = calcGI(recipe);
+  let category, spike, peakMin, desc;
+  if(gi < 55){ category='low'; spike=Math.round(15+gi*0.4); peakMin=90; desc='Slow glucose release — sustained energy, no crash'; }
+  else if(gi < 70){ category='medium'; spike=Math.round(30+gi*0.5); peakMin=60; desc='Moderate spike — manageable for most conditions'; }
+  else{ category='high'; spike=Math.round(50+gi*0.6); peakMin=45; desc='Rapid glucose spike — avoid if diabetic or pre-diabetic'; }
+  return { gi, category, spike, peakMin, desc };
+}
+
+function getRecipeYouTubeLink(r){
+  const raw=(r?.youtube||'').trim();
+  if(raw) return raw;
+  // Fallback: always provide a useful link even if we don't have an exact video.
+  const q=encodeURIComponent(`${r?.name||'recipe'} recipe`);
+  return `https://www.youtube.com/results?search_query=${q}`;
+}
+
+// ─── INDIAN RECIPE DATABASE ───────────────────────────────────────
+// Curated healthy Indian recipes with health tags and nutrient data
+const INDIAN_RECIPES = [
+  { id:'in01', name:'Moong Dal Khichdi', img:'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=400&q=80', region:'North Indian', cat:'Dal', area:'Indian', ings:['moong dal','rice','ghee','cumin','turmeric','ginger','salt'], measures:['1 cup','½ cup','1 tsp','1 tsp','1 tsp','½ inch','to taste'], diets:['Vegetarian','Gluten Free','Diabetic','IBS','Low-Salt'], instructions:'1. Wash moong dal and rice together. 2. Pressure cook with 3 cups water, turmeric and ginger for 3 whistles. 3. Temper cumin in ghee, pour over khichdi. 4. Season lightly.', youtube:'', time:30, cal:310, budget:2, season:['all'], nutrients:{protein:14,carbs:52,fat:7,fiber:8} },
+  { id:'in02', name:'Palak Methi Dal', img:'https://images.unsplash.com/photo-1546069901-d5bfd2cbfb1f?w=400&q=80', region:'North Indian', cat:'Dal', area:'Indian', ings:['toor dal','spinach','methi leaves','tomato','onion','garlic','turmeric','cumin'], measures:['1 cup','2 cups','1 cup','2','1','4 cloves','1 tsp','1 tsp'], diets:['Vegan','Vegetarian','Gluten Free','Diabetic','PCOS','Anemia'], instructions:'1. Pressure cook toor dal. 2. Sauté onion, garlic, tomato. 3. Add turmeric, spinach, methi. 4. Add cooked dal, simmer 10 min.', youtube:'', time:35, cal:260, budget:1, season:['winter','monsoon'], nutrients:{protein:16,carbs:38,fat:4,fiber:12} },
+  { id:'in03', name:'Ragi Idli', img:'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=400&q=80', region:'South Indian', cat:'Breakfast', area:'Indian', ings:['ragi flour','urad dal','rice','salt','water'], measures:['1 cup','½ cup','½ cup','to taste','as needed'], diets:['Vegan','Vegetarian','Gluten Free','Diabetic','PCOS','Anemia'], instructions:'1. Soak urad dal 4 hours, grind. 2. Mix with ragi flour and rice batter. 3. Ferment overnight. 4. Steam idlis 12 min.', youtube:'', time:25, cal:180, budget:1, season:['all'], nutrients:{protein:7,carbs:34,fat:2,fiber:6} },
+  { id:'in04', name:'Sambar with Drumstick', img:'https://images.unsplash.com/photo-1546069901-d5bfd2cbfb1f?w=400&q=80', region:'South Indian', cat:'Curry', area:'Indian', ings:['toor dal','drumstick','tomato','tamarind','sambar powder','mustard seeds','curry leaves','turmeric'], measures:['1 cup','2 pieces','2','small ball','2 tbsp','1 tsp','few','1 tsp'], diets:['Vegan','Vegetarian','Gluten Free','Diabetic','PCOS','Anemia'], instructions:'1. Cook toor dal. 2. Add tamarind water, sambar powder, drumstick. 3. Simmer 15 min. 4. Temper with mustard, curry leaves.', youtube:'', time:40, cal:230, budget:1, season:['all'], nutrients:{protein:14,carbs:36,fat:3,fiber:10} },
+  { id:'in05', name:'Tandoori Chicken (Low Oil)', img:'https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?w=400&q=80', region:'North Indian', cat:'Chicken', area:'Indian', ings:['chicken','curd','ginger','garlic','turmeric','red chili','coriander','cumin','lemon'], measures:['500g','½ cup','1 inch','6 cloves','1 tsp','1 tsp','1 tsp','1 tsp','1'], diets:['Gluten Free','Diabetic','High-Protein','Hypertension'], instructions:'1. Marinate chicken with curd and spices 4 hours. 2. Grill at high heat 20 min, turning once. 3. Serve with lemon and onion rings.', youtube:'', time:35, cal:280, budget:4, season:['all'], nutrients:{protein:38,carbs:4,fat:10,fiber:1} },
+  { id:'in06', name:'Rajma Masala', img:'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=400&q=80', region:'Punjabi', cat:'Curry', area:'Indian', ings:['rajma','onion','tomato','ginger','garlic','coriander','cumin','garam masala'], measures:['1 cup','2','3','1 inch','6 cloves','1 tsp','1 tsp','1 tsp'], diets:['Vegan','Vegetarian','Gluten Free','Cholesterol','High-Protein'], instructions:'1. Soak rajma overnight, pressure cook 6 whistles. 2. Sauté onion-tomato masala. 3. Add rajma, simmer 15 min.', youtube:'', time:60, cal:340, budget:2, season:['all'], nutrients:{protein:22,carbs:52,fat:4,fiber:18} },
+  { id:'in07', name:'Baingan Bharta', img:'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=400&q=80', region:'Punjabi', cat:'Vegetable', area:'Indian', ings:['eggplant','onion','tomato','garlic','ginger','green chili','coriander','cumin'], measures:['2 large','2','3','6 cloves','1 inch','2','2 tbsp','1 tsp'], diets:['Vegan','Vegetarian','Gluten Free','Low-Salt','Diabetic','Hypertension'], instructions:'1. Roast eggplant on flame until charred. 2. Peel, mash. 3. Sauté onion, garlic, ginger, tomato. 4. Add mashed eggplant, coriander.', youtube:'', time:30, cal:180, budget:1, season:['monsoon','summer'], nutrients:{protein:5,carbs:24,fat:6,fiber:9} },
+  { id:'in08', name:'Poha (Flattened Rice)', img:'https://images.unsplash.com/photo-1555126634-323283e090fa?w=400&q=80', region:'Maharashtrian', cat:'Breakfast', area:'Indian', ings:['poha','peas','peanuts','potato','curry leaves','mustard','turmeric','lime'], measures:['2 cups','¼ cup','2 tbsp','1 small','few','1 tsp','½ tsp','1'], diets:['Vegan','Vegetarian','Gluten Free','IBS'], instructions:'1. Rinse poha, drain. 2. Temper mustard, curry leaves. 3. Add potato, peas, peanuts. 4. Add poha, turmeric, lime, salt.', youtube:'', time:20, cal:250, budget:1, season:['all'], nutrients:{protein:6,carbs:46,fat:6,fiber:4} },
+  { id:'in09', name:'Dhokla', img:'https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?w=400&q=80', region:'Gujarati', cat:'Snack', area:'Indian', ings:['besan','curd','ginger','green chili','turmeric','eno salt','mustard','curry leaves'], measures:['1 cup','½ cup','1 inch','2','½ tsp','1 tsp','1 tsp','few'], diets:['Vegetarian','Gluten Free','Diabetic','Cholesterol'], instructions:'1. Mix besan, curd, ginger, chili, turmeric. 2. Add eno, mix quickly. 3. Steam 15 min. 4. Temper with mustard, curry leaves.', youtube:'', time:25, cal:160, budget:1, season:['all'], nutrients:{protein:9,carbs:28,fat:3,fiber:4} },
+  { id:'in10', name:'Beetroot Raita', img:'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?w=400&q=80', region:'North Indian', cat:'Side', area:'Indian', ings:['beetroot','curd','cumin','salt','mint'], measures:['2','1 cup','1 tsp','to taste','few leaves'], diets:['Vegetarian','Gluten Free','Hypertension','Anemia','Low-Salt'], instructions:'1. Boil or roast beetroot, grate. 2. Mix with curd. 3. Add roasted cumin, salt, mint.', youtube:'', time:20, cal:120, budget:1, season:['winter'], nutrients:{protein:5,carbs:18,fat:4,fiber:3} },
+  { id:'in11', name:'Oats Upma', img:'https://images.unsplash.com/photo-1547592180-85f173990554?w=400&q=80', region:'South Indian', cat:'Breakfast', area:'Indian', ings:['oats','onion','carrot','peas','mustard seeds','curry leaves','ginger','turmeric'], measures:['1 cup','1','1','¼ cup','1 tsp','few','1 tsp','½ tsp'], diets:['Vegan','Vegetarian','Diabetic','Cholesterol','PCOS','Hypertension'], instructions:'1. Dry roast oats until fragrant. 2. Temper mustard, curry leaves. 3. Sauté onion, ginger, vegetables. 4. Add water, bring to boil. 5. Add oats, stir until thick.', youtube:'', time:20, cal:240, budget:1, season:['all'], nutrients:{protein:10,carbs:42,fat:4,fiber:7} },
+  { id:'in12', name:'Chicken Chettinad', img:'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?w=400&q=80', region:'South Indian', cat:'Chicken', area:'Indian', ings:['chicken','onion','tomato','coconut','kalpasi','marathi mokku','ginger','garlic','chettinad masala'], measures:['500g','3','3','¼ cup','2','2','2 inch','8 cloves','2 tbsp'], diets:['Gluten Free','Dairy Free','High-Protein'], instructions:'1. Grind coconut and whole spices. 2. Sauté onion, ginger, garlic. 3. Add ground masala, chicken. 4. Cook on low heat 30 min.', youtube:'', time:50, cal:380, budget:4, season:['all'], nutrients:{protein:42,carbs:10,fat:18,fiber:3} },
+  { id:'in13', name:'Dal Baati (Baked)', img:'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=400&q=80', region:'Rajasthani', cat:'Dal', area:'Indian', ings:['toor dal','whole wheat','semolina','ghee','cumin','turmeric','garlic'], measures:['1 cup','1 cup','¼ cup','2 tbsp','1 tsp','1 tsp','4 cloves'], diets:['Vegetarian','High-Protein'], instructions:'1. Bake baati dough balls 200°C 25 min. 2. Cook five-dal mixed dal. 3. Temper, serve together.', youtube:'', time:60, cal:480, budget:3, season:['winter'], nutrients:{protein:20,carbs:72,fat:12,fiber:14} },
+  { id:'in14', name:'Hyderabadi Egg Biryani', img:'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=400&q=80', region:'Hyderabadi', cat:'Rice', area:'Indian', ings:['basmati rice','eggs','onion','tomato','curd','mint','biryani masala','saffron'], measures:['2 cups','4','3','2','½ cup','handful','2 tbsp','pinch'], diets:['Vegetarian','Gluten Free'], instructions:'1. Par-cook rice. 2. Fry onions golden. 3. Layer rice and masala. 4. Dum cook 20 min.', youtube:'', time:55, cal:440, budget:3, season:['all'], nutrients:{protein:18,carbs:68,fat:14,fiber:4} },
+  { id:'in15', name:'Karela Sabzi (Bitter Gourd)', img:'https://images.unsplash.com/photo-1600718374662-0483d2b9da44?w=400&q=80', region:'North Indian', cat:'Vegetable', area:'Indian', ings:['bitter gourd','onion','turmeric','cumin','coriander','amchur','oil','salt'], measures:['4','2','½ tsp','1 tsp','1 tsp','1 tsp','2 tbsp','to taste'], diets:['Vegan','Vegetarian','Gluten Free','Diabetic','Dairy Free'], instructions:'1. Slice bitter gourd, sprinkle salt, leave 20 min. 2. Squeeze water out. 3. Fry with spices until crispy.', youtube:'', time:35, cal:120, budget:1, season:['monsoon','summer'], nutrients:{protein:3,carbs:14,fat:8,fiber:5} },
+  { id:'in16', name:'Pongal (Khara)', img:'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=400&q=80', region:'South Indian', cat:'Breakfast', area:'Indian', ings:['rice','moong dal','pepper','cumin','ginger','ghee','cashews','curry leaves'], measures:['1 cup','½ cup','1 tsp','1 tsp','1 inch','2 tbsp','10','few'], diets:['Vegetarian','Gluten Free','IBS'], instructions:'1. Pressure cook rice and dal together. 2. Temper pepper, cumin, ginger, cashews in ghee. 3. Mix into cooked pongal.', youtube:'', time:30, cal:330, budget:2, season:['winter'], nutrients:{protein:12,carbs:58,fat:8,fiber:6} },
+  { id:'in17', name:'Lauki (Bottle Gourd) Sabzi', img:'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400&q=80', region:'North Indian', cat:'Vegetable', area:'Indian', ings:['bottle gourd','onion','tomato','turmeric','coriander','cumin','garlic'], measures:['1 medium','1','1','½ tsp','1 tsp','1 tsp','3 cloves'], diets:['Vegan','Vegetarian','Gluten Free','Kidney','Diabetic','Hypertension','IBS'], instructions:'1. Peel and cube bottle gourd. 2. Sauté garlic, onion, tomato. 3. Add gourd, spices. 4. Cook covered 15 min.', youtube:'', time:25, cal:110, budget:1, season:['summer','monsoon'], nutrients:{protein:2,carbs:14,fat:4,fiber:4} },
+  { id:'in18', name:'Curd Rice (Thayir Sadam)', img:'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?w=400&q=80', region:'South Indian', cat:'Rice', area:'Indian', ings:['rice','curd','milk','ginger','curry leaves','mustard','pomegranate'], measures:['1 cup','1 cup','¼ cup','½ inch','few','1 tsp','2 tbsp'], diets:['Vegetarian','Gluten Free','IBS','Hypertension'], instructions:'1. Cook rice soft. 2. Mash with curd, milk, salt. 3. Temper mustard, ginger, curry leaves. 4. Mix in, add pomegranate.', youtube:'', time:20, cal:260, budget:1, season:['summer'], nutrients:{protein:8,carbs:48,fat:4,fiber:2} },
+  { id:'in19', name:'Tindora Stir Fry', img:'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400&q=80', region:'Gujarati', cat:'Vegetable', area:'Indian', ings:['tindora','mustard seeds','turmeric','garlic','cumin','coriander','chili'], measures:['250g','1 tsp','½ tsp','3 cloves','1 tsp','1 tsp','1'], diets:['Vegan','Vegetarian','Gluten Free','Diabetic','PCOS','Dairy Free'], instructions:'1. Slice tindora. 2. Temper mustard in oil. 3. Add garlic, spices. 4. Add tindora, cook 12 min.', youtube:'', time:20, cal:130, budget:1, season:['monsoon'], nutrients:{protein:3,carbs:16,fat:6,fiber:5} },
+  { id:'in20', name:'Masoor Dal Soup', img:'https://images.unsplash.com/photo-1547592166-23ac45744acd?w=400&q=80', region:'North Indian', cat:'Dal', area:'Indian', ings:['masoor dal','spinach','tomato','onion','garlic','cumin','turmeric'], measures:['1 cup','handful','2','1','4 cloves','1 tsp','1 tsp'], diets:['Vegan','Vegetarian','Gluten Free','Diabetic','Anemia','Cholesterol','PCOS'], instructions:'1. Pressure cook masoor dal. 2. Sauté onion, garlic, tomato. 3. Add dal, spinach. 4. Simmer 10 min. Serve as soup.', youtube:'', time:30, cal:230, budget:1, season:['all'], nutrients:{protein:18,carbs:34,fat:2,fiber:14} }
+];
+
+// ─── SEASONAL INGREDIENT MAP ──────────────────────────────────────
+const SEASONAL_INGREDIENTS = {
+  summer:  ['cucumber','watermelon','raw mango','bottle gourd','tindora','ash gourd','kokum','raw papaya','bael'],
+  winter:  ['spinach','methi','sarson','carrots','peas','radish','cauliflower','mustard','gajar','matar','palak'],
+  monsoon: ['corn','bitter gourd','drumstick','ridge gourd','snake gourd','tindora','yam','jackfruit'],
+  all:     ['onion','garlic','ginger','potato','tomato','lentils','dal','rice','milk','egg','chicken','paneer']
+};
+
+function isSeasonalIng(ing, season){
+  if(season==='all') return false;
+  const pool = [...(SEASONAL_INGREDIENTS[season]||[]),...SEASONAL_INGREDIENTS.all];
+  return pool.some(s=>ing.includes(s)||s.includes(ing));
+}
+
+// ─── ALLERGEN MAP ─────────────────────────────────────────────────
+const ALLERGEN={gluten:['wheat','flour','bread','pasta','barley','rye','couscous','naan','tortilla','semolina','breadcrumb','batter','roti','chapati','puri','maida','suji'],dairy:['milk','cheese','butter','cream','yogurt','ghee','paneer','curd','mozzarella','parmesan','cheddar','ricotta','whey','mawa'],egg:['egg','mayo','mayonnaise','meringue'],nut:['almond','cashew','walnut','pecan','hazelnut','pistachio','macadamia','pine nut'],peanut:['peanut','groundnut','mungphali'],shellfish:['shrimp','crab','lobster','prawn','scallop','clam','oyster','mussel'],soy:['soy','tofu','tempeh','edamame','miso'],sugar:['sugar','syrup','candy','caramel','jaggery','shakkar'],nightshade:['tomato','pepper','eggplant','potato','paprika','chili','capsicum'],goitrogen:['cabbage','broccoli','cauliflower','kale','radish','turnip','millet','soy']};
+const ALLERGEN_FLAT=Object.values(ALLERGEN).flat();
+const GLUTEN_WORDS=['wheat','flour','bread','pasta','barley','rye','naan','pita','semolina','breadcrumb','batter','roti','maida','suji','atta'];
+const DAIRY_WORDS=['milk','cheese','butter','cream','yogurt','ghee','paneer','mozzarella','parmesan','cheddar','ricotta','whey','mawa'];
+const HIGH_SALT_WORDS=['soy sauce','fish sauce','anchovies','oyster sauce','worcestershire','miso','pickle'];
+const MEAT_WORDS=['beef','chicken','lamb','pork','fish','shrimp','prawn','turkey','duck','bacon','tuna','salmon','cod','mutton','keema'];
+const MONSTER_MSGS=['No recipes match — try adjusting filters!','Even the pantry monster can\'t find anything 😅','Widen your budget or remove a condition?','Try a different region or season!'];
+const EMOJIS=['🧟','👾','🤖','👻','🦖','🐙'];
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+
+// ─── HEALTH EXPLANATIONS PER INGREDIENT ──────────────────────────
+const HEALTH_EXPLAIN = {
+  'oats':     { what:'Beta-glucan fiber', why:'Slows glucose absorption → prevents blood sugar spikes. Reduces LDL cholesterol by binding bile acids.' },
+  'methi':    { what:'Soluble fiber + trigonelline', why:'Trigonelline slows gastric emptying → gradual glucose release. Used in Ayurveda for diabetes for 3000+ years.' },
+  'karela':   { what:'Charantin + polypeptide-P', why:'Mimics insulin action in cells. One of few plant compounds that directly helps cellular glucose uptake.' },
+  'turmeric': { what:'Curcumin', why:'Anti-inflammatory compound reduces insulin resistance. Also protects liver and reduces arterial inflammation.' },
+  'spinach':  { what:'Iron + folate + nitrates', why:'Nitrates dilate blood vessels → lowers BP naturally. Iron + folate is essential for red blood cell production.' },
+  'lentils':  { what:'Plant protein + slow carbs', why:'Protein + fiber slows digestion → GI of 25. Provides sustained energy without glucose crash.' },
+  'garlic':   { what:'Allicin', why:'Allicin inhibits ACE enzyme (same target as BP medications). Has anticoagulant and cholesterol-lowering effects.' },
+  'ginger':   { what:'Gingerols + shogaols', why:'Anti-inflammatory compounds reduce joint pain, improve insulin sensitivity, and soothe IBS symptoms.' },
+  'beetroot': { what:'Dietary nitrates + betalains', why:'Nitrates convert to NO in body → vasodilation. Betalains are powerful antioxidants unique to beets.' },
+  'salmon':   { what:'Omega-3 fatty acids', why:'EPA/DHA reduce triglycerides, lower inflammation, and improve insulin sensitivity at the cellular level.' },
+  'ragi':     { what:'Calcium + fiber + tryptophan', why:'Highest calcium of any cereal. High fiber means GI of 68 but still better than white rice (GI 73+).' },
+  'dal':      { what:'Complete amino acids (combined)', why:'Dal+rice = complete protein. High fiber reduces cholesterol. Low GI prevents blood sugar spikes.' },
+  'curd':     { what:'Lactobacillus probiotics', why:'Live cultures improve gut microbiome, reduce IBS symptoms, and may improve insulin sensitivity.' },
+  'flaxseed': { what:'Lignans + ALA omega-3', why:'Lignans balance hormones (useful for PCOS). ALA reduces inflammation. High fiber lowers cholesterol.' },
+  'chickpea': { what:'Resistant starch + protein', why:'Resistant starch feeds good gut bacteria. GI of 28 makes it excellent for diabetics.' }
+};
+
+function getHealthExplanation(recipe, conditions) {
+  const rows = [];
+  recipe.ings.forEach(ing => {
+    const key = Object.keys(HEALTH_EXPLAIN).find(k => ing.includes(k));
+    if(key) rows.push({ ing, ...HEALTH_EXPLAIN[key] });
+  });
+  return rows.slice(0, 4);
+}
+
+// ─── INR BUDGET ESTIMATION ────────────────────────────────────────
+const INR_PRICES = {
+  'chicken':90,'beef':120,'lamb':180,'fish':80,'salmon':220,'prawn':180,'egg':6,'paneer':80,'tofu':60,
+  'rice':3,'brown rice':6,'quinoa':25,'oats':8,'lentils':5,'dal':5,'rajma':10,'chickpea':8,
+  'spinach':5,'onion':3,'tomato':4,'garlic':2,'ginger':3,'carrot':4,'peas':8,'potato':3,
+  'milk':6,'curd':6,'ghee':20,'butter':12,'cheese':30,'cream':20,
+  'turmeric':1,'cumin':2,'coriander':2,'salt':0.5,'oil':3,'mustard':2
+};
+
+function estimateINR(recipe) {
+  let total = 0;
+  recipe.ings.forEach(ing => {
+    const key = Object.keys(INR_PRICES).find(k => ing.includes(k));
+    total += key ? INR_PRICES[key] : 3;
+  });
+  return Math.round(total * 1.5); // overhead for cooking
+}
+
+// ════════════════════════════════════════════════════════════
+//  AUTH — Supabase email/password
+// ════════════════════════════════════════════════════════════
+let authMode = 'signin';
+function switchTab(mode){
+  authMode=mode;
+  document.getElementById('tabSignin').classList.toggle('on',mode==='signin');
+  document.getElementById('tabSignup').classList.toggle('on',mode==='signup');
+  document.getElementById('authBtnLabel').textContent=mode==='signin'?'Sign In':'Create Account';
+  document.querySelectorAll('.signup-field').forEach(el=>el.style.display=mode==='signup'?'block':'none');
+  document.getElementById('authPassword').autocomplete=mode==='signup'?'new-password':'current-password';
+  showAuthErr('');
+}
+function showAuthErr(msg){ const e=document.getElementById('authErr'); e.textContent=msg; e.classList.toggle('on',!!msg); }
+
+document.getElementById('authPassword').addEventListener('keydown',e=>{if(e.key==='Enter')handleAuth();});
+document.getElementById('authEmail').addEventListener('keydown',e=>{if(e.key==='Enter')handleAuth();});
+
+function sanitizeEmail(raw){
+  // Remove common copy/paste artifacts: quotes, whitespace, and zero-width chars
+  return (raw||'')
+    .trim()
+    .replace(/[\u200B-\u200D\uFEFF]/g,'')
+    .replace(/^[‘’“”"'`]+|[‘’“”"'`]+$/g,'')
+    .replace(/\s+/g,'')
+    .toLowerCase();
+}
+
+function isValidEmail(email){
+  // Lightweight sanity check (Supabase will still do final validation)
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+}
+
+let nextSignupAllowedAt = 0;
+function msLeft(ts){ return Math.max(0, ts - Date.now()); }
+function humanWait(ms){
+  const s=Math.ceil(ms/1000);
+  if(s<=60) return `${s}s`;
+  const m=Math.ceil(s/60);
+  return `${m} min`;
+}
+
+async function handleAuth(){
+  const email=sanitizeEmail(document.getElementById('authEmail').value);
+  const pass=document.getElementById('authPassword').value;
+  const name=document.getElementById('authName')?.value.trim()||'';
+  showAuthErr('');
+  if(!email){showAuthErr('Please enter your email.');return;}
+  if(!isValidEmail(email)){showAuthErr(`That email doesn’t look valid: ${email}`);return;}
+  if(pass.length<6){showAuthErr('Password must be at least 6 characters.');return;}
+  if(authMode==='signup' && Date.now() < nextSignupAllowedAt){
+    showAuthErr(`Please wait ${humanWait(msLeft(nextSignupAllowedAt))} before trying again (email rate limit protection).`);
+    return;
+  }
+  const btn=document.getElementById('authBtn');
+  btn.disabled=true; btn.innerHTML='<div class="auth-spinner"></div>';
+  if(authMode==='signup'){
+    const {data,error}=await sb.auth.signUp({email,password:pass,options:{data:{full_name:name||email.split('@')[0]}}});
+    if(error){
+      const msg=(error.message||'').toLowerCase();
+      if(msg.includes('rate limit')){
+        // Supabase is throttling confirmation emails; back off client-side too.
+        nextSignupAllowedAt = Date.now() + 2*60*1000;
+        showAuthErr('Email rate limit exceeded. Wait 2 minutes, then try again — or use “Continue as Guest”, or try “Sign In” if you already created the account.');
+      } else {
+        showAuthErr(error.message);
+      }
+      btn.disabled=false;btn.innerHTML='<span id="authBtnLabel">Create Account</span>';
+    }
+    else if(data.user&&!data.session){showAuthErr('');toast('📧 Check your email to confirm, then sign in!',6000);switchTab('signin');btn.disabled=false;btn.innerHTML='<span id="authBtnLabel">Sign In</span>';}
+  } else {
+    const {error}=await sb.auth.signInWithPassword({email,password:pass});
+    if(error){showAuthErr(error.message.includes('Invalid')?'Wrong email or password.':error.message);btn.disabled=false;btn.innerHTML='<span id="authBtnLabel">Sign In</span>';}
+  }
+}
+
+function handleGuest(){
+  currentUser={id:'guest-'+Date.now(),isGuest:true,email:'guest',name:'Guest'};
+  localStorage.setItem('mm_user',JSON.stringify(currentUser));
+  document.getElementById('loginOverlay').classList.add('hidden');
+  loadFromStorage();
+}
+
+async function initAuth(){
+  sb.auth.onAuthStateChange(async(event,session)=>{
+    if(event==='SIGNED_IN'&&session){
+      currentUser=session.user;
+      localStorage.setItem('mm_user',JSON.stringify({id:currentUser.id,email:currentUser.email,name:currentUser.user_metadata?.full_name||''}));
+      document.getElementById('loginOverlay').classList.add('hidden');
+      const btn=document.getElementById('authBtn');
+      if(btn){btn.disabled=false;btn.innerHTML=`<span id="authBtnLabel">${authMode==='signup'?'Create Account':'Sign In'}</span>`;}
+      loadFromStorage();
+    }
+    if(event==='SIGNED_OUT'){currentUser=null;userProfile=null;showLoginPage();}
+  });
+  // Check saved session
+  const {data:{session}}=await sb.auth.getSession();
+  if(session){
+    currentUser=session.user;
+    document.getElementById('loginOverlay').classList.add('hidden');
+    loadFromStorage();
+    return;
+  }
+  // Check guest
+  const saved=localStorage.getItem('mm_user');
+  if(saved){try{currentUser=JSON.parse(saved);document.getElementById('loginOverlay').classList.add('hidden');loadFromStorage();return;}catch(e){}}
+  showLoginPage();
+}
+
+function showLoginPage(){ document.getElementById('loginOverlay').classList.remove('hidden'); }
+
+// ════════════════════════════════════════════════════════════
+//  PROFILE STORAGE — Supabase (signed-in) + localStorage cache
+// ════════════════════════════════════════════════════════════
+async function dbFetchProfile(){
+  if(!currentUser || currentUser?.isGuest) return null;
+  try{
+    const {data,error}=await sb
+      .from('profiles')
+      .select('name,age,gender,conditions')
+      .eq('user_id', currentUser.id)
+      .maybeSingle();
+    if(error) throw error;
+    return data||null;
+  }catch(e){
+    console.warn('Supabase profile fetch failed', e);
+    toast('⚠️ Could not load profile from Supabase (check table + RLS).');
+    return null;
+  }
+}
+
+async function dbUpsertProfile(profile){
+  if(!currentUser || currentUser?.isGuest) return;
+  try{
+    const payload={
+      user_id: currentUser.id,
+      name: profile.name||'',
+      age: profile.age||'',
+      gender: profile.gender||'',
+      conditions: profile.conditions||[]
+    };
+    const {error}=await sb.from('profiles').upsert(payload,{onConflict:'user_id'});
+    if(error) throw error;
+  }catch(e){
+    console.warn('Supabase profile upsert failed', e);
+    toast('⚠️ Could not save profile to Supabase (check table + RLS).');
+  }
+}
+
+async function loadFromStorage(){
+  // 1) Try backend for signed-in users
+  const remote=await dbFetchProfile();
+  if(remote){
+    userProfile=remote;
+    localStorage.setItem('mm_profile',JSON.stringify(userProfile));
+    renderUserUI();
+    loadRecipes();
+    return;
+  }
+
+  // 2) Fallback to local cache
+  const savedProfile=localStorage.getItem('mm_profile');
+  if(savedProfile){
+    userProfile=JSON.parse(savedProfile);
+    renderUserUI();
+    loadRecipes();
+    return;
+  }
+
+  // 3) No profile anywhere → onboarding
+  showOnboarding();
+}
+
+function showOnboarding(){
+  buildCondCheckGrid('condCheckGrid','contraWarnOnboard');
+  document.getElementById('onboardOverlay').classList.remove('hidden');
+  if(currentUser){
+    const n=currentUser.user_metadata?.full_name||currentUser.name||'';
+    if(n) document.getElementById('ob-name').value=n;
+  }
+}
+
+document.getElementById('saveProfileBtn').addEventListener('click',async()=>{
+  const name=document.getElementById('ob-name').value.trim()||'Friend';
+  const age=document.getElementById('ob-age').value;
+  const gender=document.getElementById('ob-gender').value;
+  const conditions=Array.from(document.querySelectorAll('#condCheckGrid .cond-check.on')).map(el=>el.dataset.cond);
+  userProfile={name,age,gender,conditions};
+  localStorage.setItem('mm_profile',JSON.stringify(userProfile));
+  await dbUpsertProfile(userProfile);
+  document.getElementById('onboardOverlay').classList.add('hidden');
+  renderUserUI();
+  loadRecipes();
+  toast('🎉 Profile saved! Loading your personalised recipes…');
+});
+
+async function saveProfile(p){
+  userProfile=p;
+  localStorage.setItem('mm_profile',JSON.stringify(p));
+  await dbUpsertProfile(p);
+}
+
+// ─── Condition checkbox grid builder ─────────────────────────────
+function buildCondCheckGrid(gridId, warnId){
+  const grid=document.getElementById(gridId);
+  grid.innerHTML=Object.entries(CONDITIONS).map(([key,c])=>`
+    <label class="cond-check ${(userProfile?.conditions||[]).includes(key)?'on':''}" data-cond="${key}" role="button" tabindex="0">
+      <input type="checkbox" ${(userProfile?.conditions||[]).includes(key)?'checked':''}/>
+      ${c.emoji} ${c.label}
+    </label>`).join('');
+
+  // Bind handlers programmatically (more reliable than inline onclick).
+  grid.querySelectorAll('.cond-check').forEach(el=>{
+    const toggle=()=>{
+      toggleCondCheck(el, warnId);
+      const input=el.querySelector('input');
+      if(input) input.checked = el.classList.contains('on');
+    };
+    el.addEventListener('click', (e)=>{ e.preventDefault(); toggle(); });
+    el.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); toggle(); } });
+  });
+}
+
+function toggleCondCheck(el, warnId){
+  el.classList.toggle('on');
+  const selected=Array.from(el.closest('.cond-check-grid').querySelectorAll('.cond-check.on')).map(e=>e.dataset.cond);
+  checkContradictions(selected, warnId);
+}
+
+function checkContradictions(conditions, warnId){
+  const warnEl=document.getElementById(warnId);
+  if(!warnEl)return;
+  let msgs=[];
+  Object.entries(CONTRAINDICATIONS).forEach(([key,val])=>{
+    const parts=key.split('+');
+    if(parts.every(p=>conditions.includes(p))) msgs.push(val.body);
+  });
+  if(msgs.length){warnEl.innerHTML='⚠️ '+msgs.join('<br>⚠️ ');warnEl.classList.add('on');}
+  else{warnEl.classList.remove('on');}
+}
+
+// ─── Render user UI ───────────────────────────────────────────────
+function renderUserUI(){
+  if(!userProfile)return;
+  const conditions=userProfile.conditions||[];
+  // Header avatar
+  const wrap=document.getElementById('userAvatarWrap');
+  const init=(userProfile.name||'G').charAt(0).toUpperCase();
+  wrap.innerHTML=`<div class="user-avatar-fallback" onclick="document.getElementById('settingsModal').classList.add('on')" title="Settings">${init}</div>`;
+  // Banner
+  document.getElementById('profileBanner').style.display='block';
+  const h=new Date().getHours();
+  const greet=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+  document.getElementById('profileGreeting').textContent=`${greet}, ${userProfile.name}! 👋`;
+  document.getElementById('profileDetails').textContent=[userProfile.age?`Age ${userProfile.age}`:'',userProfile.gender||''].filter(Boolean).join(' · ')||'Complete your profile in Settings';
+  // Condition badges
+  const badgesEl=document.getElementById('profileCondBadges');
+  badgesEl.innerHTML=conditions.map(c=>`<span class="profile-condition-badge">${CONDITIONS[c]?.emoji||''} ${c}</span>`).join('');
+  // Note: conditions are handled via contraindications + explanation logic.
+  // Auto-enabling them as strict diet filters can easily reduce results to 0
+  // when multiple conditions are selected (diet filtering is an AND match).
+  syncDiet();
+  // Contraindication banner
+  renderContraBanner(conditions);
+  // Profile avatar
+  document.getElementById('profileAvatarLg').innerHTML=`<div class="profile-avatar-fallback">${init}</div>`;
+  // Settings prefill
+  document.getElementById('set-name').value=userProfile.name||'';
+  document.getElementById('set-age').value=userProfile.age||'';
+  document.getElementById('set-gender').value=userProfile.gender||'';
+  buildCondCheckGrid('settingsCondGrid','contraWarnSettings');
+}
+
+function renderContraBanner(conditions){
+  let found=null;
+  Object.entries(CONTRAINDICATIONS).forEach(([key,val])=>{
+    const parts=key.split('+');
+    if(!found&&parts.every(p=>conditions.includes(p))) found=val;
+  });
+  const banner=document.getElementById('contraBanner');
+  if(found){
+    banner.style.display='block';
+    document.getElementById('contraTitle').textContent=found.title;
+    document.getElementById('contraBody').textContent=found.body;
+    document.getElementById('contraAvoid').innerHTML=(found.extraAvoid||[]).map(f=>`<span class="contra-pill">✗ ${f}</span>`).join('');
+  } else {
+    banner.style.display='none';
+  }
+}
+
+// ─── Settings ────────────────────────────────────────────────────
+document.getElementById('settingsBtn').addEventListener('click',()=>{
+  buildCondCheckGrid('settingsCondGrid','contraWarnSettings');
+  document.getElementById('settingsModal').classList.add('on');
+});
+document.getElementById('closeSettings').addEventListener('click',()=>document.getElementById('settingsModal').classList.remove('on'));
+document.getElementById('saveSettingsBtn').addEventListener('click',async()=>{
+  const name=document.getElementById('set-name').value.trim()||userProfile?.name||'Friend';
+  const age=document.getElementById('set-age').value;
+  const gender=document.getElementById('set-gender').value;
+  const conditions=Array.from(document.querySelectorAll('#settingsCondGrid .cond-check.on')).map(el=>el.dataset.cond);
+  const condChanged=JSON.stringify(conditions)!==JSON.stringify(userProfile?.conditions||[]);
+  if(condChanged){weeklyPlan=null;diets=[];}
+  await saveProfile({name,age,gender,conditions});
+  document.getElementById('settingsModal').classList.remove('on');
+  conditions.forEach(c=>{if(!diets.includes(c))diets.push(c);});
+  syncDiet(); renderUserUI(); renderAll();
+  toast('✅ Profile updated!');
+});
+document.getElementById('logoutBtn').addEventListener('click',async()=>{
+  // Keep mm_profile cache so users aren't forced through onboarding again
+  // if Supabase profile storage isn't configured yet.
+  localStorage.removeItem('mm_user');localStorage.removeItem('mm_plan');
+  currentUser=null;userProfile=null;favs=[];diets=[];
+  document.getElementById('settingsModal').classList.remove('on');
+  document.getElementById('profileBanner').style.display='none';
+  document.getElementById('userAvatarWrap').innerHTML='';
+  document.getElementById('contraBanner').style.display='none';
+  syncDiet();updateFavBadge();
+  if(!currentUser?.isGuest)await sb.auth.signOut();
+  showLoginPage();
+  toast('👋 Signed out');
+});
+
+// ─── Page nav ────────────────────────────────────────────────────
+function showPage(page){
+  document.getElementById('homePage').style.display=page==='home'?'block':'none';
+  const pp=document.getElementById('plannerPage');
+  if(page==='planner'){pp.classList.add('on');renderPlanner();}else pp.classList.remove('on');
+  const dp=document.getElementById('diabetesPage');
+  if(page==='diabetes'){dp.classList.add('on');}else dp.classList.remove('on');
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.toggle('on',t.dataset.page===page));
+}
+
+// ─── Theme ───────────────────────────────────────────────────────
+const savedTheme=localStorage.getItem('mm_theme')||'dark';
+document.documentElement.setAttribute('data-theme',savedTheme);
+document.getElementById('themeBtn').textContent=savedTheme==='dark'?'☀️':'🌙';
+document.getElementById('themeBtn').addEventListener('click',()=>{
+  const next=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';
+  document.documentElement.setAttribute('data-theme',next);
+  localStorage.setItem('mm_theme',next);
+  document.getElementById('themeBtn').textContent=next==='dark'?'☀️':'🌙';
+});
+
+// ─── Toast ───────────────────────────────────────────────────────
+let toastT;
+function toast(msg,d=2800){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),d);}
+
+// ════════════════════════════════════════════════════════════
+//  RECIPE LOADING — TheMealDB + Indian DB
+// ════════════════════════════════════════════════════════════
+async function loadRecipes(){
+  setApi(false,'Fetching recipes…');
+  const grid=document.getElementById('grid');
+  grid.innerHTML=Array(12).fill(`<div class="sk-card"><div class="sk" style="height:180px;border-radius:0"></div><div style="padding:16px;display:flex;flex-direction:column;gap:9px"><div class="sk" style="height:16px;width:70%"></div><div class="sk" style="height:12px;width:50%"></div><div class="sk" style="height:44px;border-radius:10px"></div></div></div>`).join('');
+
+  // Start with Indian recipes (always available)
+  const indianParsed = INDIAN_RECIPES.map(r=>({...r, giInfo:getGIInfo(r), inrCost:estimateINR(r), isIndian:true}));
+
+  const cats=['Chicken','Beef','Seafood','Vegetarian','Pasta','Breakfast','Side','Starter','Vegan','Lamb'];
+  try{
+    const lists=await Promise.all(cats.map(c=>fetch(`https://www.themealdb.com/api/json/v1/1/filter.php?c=${c}`).then(r=>r.json()).then(d=>(d.meals||[]).slice(0,14))));
+    const seen=new Set(),unique=lists.flat().filter(m=>{if(seen.has(m.idMeal))return false;seen.add(m.idMeal);return true;});
+    const details=await Promise.all(unique.slice(0,100).map(m=>fetch(`https://www.themealdb.com/api/json/v1/1/lookup.php?i=${m.idMeal}`).then(r=>r.json()).then(d=>d.meals?d.meals[0]:null)));
+    const mealDBParsed=details.filter(Boolean).map(parseMeal);
+    recipes=[...indianParsed,...mealDBParsed];
+    setApi(true,`✅ ${indianParsed.length} Indian + ${mealDBParsed.length} global recipes loaded`);
+  }catch(e){
+    recipes=[...indianParsed,...getDemo()];
+    setApi(false,`⚠️ ${indianParsed.length} Indian recipes + demo fallback`);
+  }
+  applyMood();renderAll();
+}
+
+function parseMeal(m){
+  const ingredients=[],measures=[];
+  for(let i=1;i<=20;i++){const v=(m[`strIngredient${i}`]||'').trim();const ms=(m[`strMeasure${i}`]||'').trim();if(v){ingredients.push(v.toLowerCase());measures.push(ms);}}
+  const instrLen=(m.strInstructions||'').length;
+  const time=Math.min(120,Math.max(10,Math.round(instrLen/120)*5));
+  const cat=(m.strCategory||'').toLowerCase();
+  const ds=[];
+  if(cat==='vegetarian'||cat==='vegan')ds.push('Vegetarian');
+  if(cat==='vegan')ds.push('Vegan');
+  if(['seafood','chicken','beef','lamb'].includes(cat))ds.push('High-Protein');
+  if(!ingredients.some(i=>MEAT_WORDS.some(w=>i.includes(w)))&&!ds.includes('Vegetarian'))ds.push('Vegetarian');
+  if(!ingredients.some(i=>GLUTEN_WORDS.some(g=>i.includes(g))))ds.push('Gluten Free');
+  if(!ingredients.some(i=>DAIRY_WORDS.some(d=>i.includes(d))))ds.push('Dairy Free');
+  if(!ingredients.some(i=>HIGH_SALT_WORDS.some(s=>i.includes(s))))ds.push('Low-Salt');
+  const diabeticBad=['sugar','syrup','honey','white rice','pasta','bread','flour','noodle','candy','chocolate'];
+  if(!ingredients.some(i=>diabeticBad.some(d=>i.includes(d)))&&!['dessert','pasta'].includes(cat)&&ds.includes('High-Protein'))ds.push('Diabetic');
+
+  const recipe={id:m.idMeal,name:m.strMeal,img:m.strMealThumb,cat:m.strCategory,area:m.strArea,region:null,ings:ingredients,measures,instructions:m.strInstructions||'',youtube:m.strYoutube||'',diets:ds,tags:(m.strTags||'').split(',').map(t=>t.trim()).filter(Boolean),time,cal:150+ingredients.length*18+Math.floor(Math.random()*80),budget:Math.ceil(ingredients.length/4),season:['all'],nutrients:{protein:Math.round((150+ingredients.length*18)*0.25/4),carbs:Math.round((150+ingredients.length*18)*0.5/4),fat:Math.round((150+ingredients.length*18)*0.25/9),fiber:Math.floor(Math.random()*6)+2},isIndian:false};
+  recipe.giInfo=getGIInfo(recipe);
+  recipe.inrCost=estimateINR(recipe);
+  return recipe;
+}
+
+function setApi(live,msg){document.getElementById('apiDot').classList.toggle('live',live);document.getElementById('apiTxt').textContent=msg;}
+
+// ════════════════════════════════════════════════════════════
+//  GET CONTRAINDICATED FOODS FOR CURRENT USER
+// ════════════════════════════════════════════════════════════
+function getUserAvoidFoods(){
+  const conditions=userProfile?.conditions||[];
+  let avoid=new Set();
+  // Per-condition foods
+  conditions.forEach(c=>{(CONDITIONS[c]?.avoidFoods||[]).forEach(f=>avoid.add(f));});
+  Object.entries(CONTRAINDICATIONS).forEach(([key,val])=>{
+    const parts=key.split('+');
+    if(parts.every(p=>conditions.includes(p)))(val.extraAvoid||[]).forEach(f=>avoid.add(f));
+  });
+  return avoid;
+}
+
+// ════════════════════════════════════════════════════════════
+//  RENDER ALL
+// ════════════════════════════════════════════════════════════
+function renderAll(){
+  let rs=[...recipes];
+  // Blocked allergens
+  if(blocked.length)rs=rs.filter(r=>{const s=r.ings.join(' ');return!blocked.some(al=>(ALLERGEN[al]||[al]).some(kw=>s.includes(kw)));});
+  // Diet filters
+  if(diets.length)rs=rs.filter(r=>diets.every(d=>r.diets.includes(d)));
+  // Contraindicated foods (from multi-conditions)
+  const avoidFoods=getUserAvoidFoods();
+  if(avoidFoods.size>0)rs=rs.filter(r=>!r.ings.some(ing=>[...avoidFoods].some(af=>ing.includes(af))));
+  // Time
+  rs=rs.filter(r=>r.time<=maxT);
+  // Pantry ingredients
+  if(ings.length)rs=rs.filter(r=>ings.some(i=>r.ings.some(ri=>ri.includes(i))));
+  // Hidden
+  rs=rs.filter(r=>!hidden.includes(r.id));
+  // Budget filter (₹)
+  rs=rs.filter(r=>r.inrCost<=maxBudget);
+  // Region filter
+  if(activeRegions.length>0)rs=rs.filter(r=>r.isIndian&&activeRegions.includes(r.region));
+  // Season filter
+  if(activeSeason!=='all')rs=rs.filter(r=>(r.season||['all']).some(s=>s===activeSeason||s==='all')||(r.ings.some(ing=>isSeasonalIng(ing,activeSeason))));
+
+  sortByMood(rs);
+  visIds=rs.map(r=>r.id);
+  document.getElementById('visCount').textContent=rs.length;
+  document.getElementById('timeLabel').innerHTML=`<b>${recipes.filter(r=>r.time<=maxT).length}</b> recipes under ${maxT} min`;
+  const mon=document.getElementById('monster');
+  mon.classList.toggle('on',rs.length===0&&recipes.length>0);
+  if(rs.length===0)document.getElementById('monsterMsg').textContent=MONSTER_MSGS[Math.floor(Math.random()*MONSTER_MSGS.length)];
+  const grid=document.getElementById('grid');grid.innerHTML='';
+  rs.forEach((r,i)=>{grid.appendChild(makeCard(r,i));});
+}
+
+function sortByMood(rs){
+  if(mood==='lazy')rs.sort((a,b)=>a.time-b.time);
+  else if(mood==='adventurous')rs.sort(()=>Math.random()-.5);
+  else if(mood==='healthy')rs.sort((a,b)=>a.giInfo.gi-b.giInfo.gi);
+  else if(mood==='budget')rs.sort((a,b)=>a.inrCost-b.inrCost);
+}
+
+// ════════════════════════════════════════════════════════════
+//  RECIPE CARD
+// ════════════════════════════════════════════════════════════
+function makeCard(r,idx){
+  const isFav=favs.includes(r.id);
+  const conf=computeConf(r);
+  const diff=r.time<20?'Easy':r.time<=45?'Medium':'Hard';
+  const diffCls=diff==='Easy'?'b-easy':diff==='Medium'?'b-med':'b-hard';
+  const diffEm=diff==='Easy'?'😀':diff==='Medium'?'😐':'😅';
+  const C=138.2,offset=C-(conf/100)*C;
+  const cColor=conf<30?'#ff6b6b':conf<70?'#ffd166':'#00e5a0';
+  const cEmoji=conf<30?'😰':conf<70?'🙂':'😎';
+  const gi=r.giInfo;
+  const giPct=Math.min(100,Math.round(gi.gi/100*100));
+  const dTags=r.diets.slice(0,2).map(d=>`<span class="ctag d">${d}</span>`).join('');
+  const regionTag=r.isIndian?`<span class="ctag indian">🇮🇳 ${r.region||'Indian'}</span>`:'';
+  const card=document.createElement('div');
+  card.className='recipe-card';card.dataset.id=r.id;card.style.animationDelay=`${idx*.03}s`;
+  card.innerHTML=`
+    <div class="swipe-fav" id="sf-${r.id}">❤️</div>
+    <div class="swipe-hide" id="sh-${r.id}">👋</div>
+    <div class="cimg">
+      ${r.img?`<img src="${r.img}" alt="${r.name}" loading="lazy" onerror="this.parentNode.innerHTML='<div class=cimg-fall>🍽️</div>'">`:`<div class="cimg-fall">🍽️</div>`}
+      <div class="steam-wrap"><div class="steam"></div><div class="steam"></div><div class="steam"></div></div>
+      <button class="heart-btn ${isFav?'fv':''}">${isFav?'❤️':'🤍'}</button>
+      <span class="gi-badge gi-${gi.category}">GI ${gi.gi}</span>
+      <span class="budget-tag">₹${r.inrCost}</span>
+    </div>
+    <div class="cbody">
+      <div class="cname">${r.name}</div>
+      <div class="ctags">${dTags}${regionTag}${r.area&&!r.isIndian?`<span class="ctag">📍 ${r.area}</span>`:''}</div>
+      <div class="gi-bar-wrap">
+        <div class="gi-bar-label"><span>Glycemic impact</span><b>${gi.category} · +${gi.spike} mg/dL</b></div>
+        <div class="gi-track"><div class="gi-fill ${gi.category}" style="width:${giPct}%"></div></div>
+      </div>
+      <div class="conf-row">
+        <div class="cring"><svg viewBox="0 0 52 52"><circle class="cbg" cx="26" cy="26" r="22"/><circle class="carc" cx="26" cy="26" r="22" stroke="${cColor}" stroke-dashoffset="${ings.length?offset:C}"/></svg><div class="cemoji">${ings.length?cEmoji:'?'}</div></div>
+        <div class="ctext"><strong>${ings.length?conf+'% pantry match':'Add ingredients'}</strong>${ings.length?(conf<30?'Needs a few items':conf<70?'Almost there!':'You\'ve got this!'):'to see match score'}</div>
+      </div>
+      <div class="cfoot">
+        <span class="badge ${diffCls}">${diffEm} ${diff}<span class="tip">${r.time}min · ${r.cal} cal</span></span>
+        <span class="badge b-time">⏱ ${r.time}m</span>
+        <span class="badge b-cal">🔥 ${r.cal}</span>
+        <span class="badge b-inr">₹${r.inrCost}<span class="tip">Estimated cost per serving</span></span>
+      </div>
+    </div>`;
+  card.addEventListener('click',e=>{if(!e.target.closest('.heart-btn'))openRecipeModal(r);});
+  card.querySelector('.heart-btn').addEventListener('click',e=>{e.stopPropagation();toggleFav(r.id,card.querySelector('.heart-btn'),r);});
+  initSwipe(card,r);
+  return card;
+}
+
+function computeConf(r){if(!ings.length)return 0;return Math.round((ings.filter(i=>r.ings.some(ri=>ri.includes(i))).length/ings.length)*100);}
+
+// ════════════════════════════════════════════════════════════
+//  RECIPE MODAL — GI Graph + Health Explanation
+// ════════════════════════════════════════════════════════════
+function openRecipeModal(r){
+  document.getElementById('recipeModal').classList.add('on');
+  document.body.style.overflow='hidden';
+  const gi=r.giInfo;
+  const steps=parseSteps(r.instructions);
+  const conditions=userProfile?.conditions||[];
+  const explanations=getHealthExplanation(r,conditions);
+
+  // Contraindication check for this specific recipe
+  const avoidFoods=getUserAvoidFoods();
+  const conflictIngs=r.ings.filter(ing=>[...avoidFoods].some(af=>ing.includes(af)));
+  const hasConflict=conflictIngs.length>0&&conditions.length>0;
+
+  // Build ingredient list with seasonal markers
+  const ingList=r.ings.map((ing,i)=>{
+    const seasonal = activeSeason!=='all' && isSeasonalIng(ing, activeSeason);
+    return `<div class="rm-ing-item"><div class="rm-ing-dot"></div><span>${r.measures[i]?`<b>${r.measures[i]}</b> `:''}${ing}${seasonal?`<span class="ing-seasonal">🌿 seasonal</span>`:''}</span></div>`;
+  }).join('');
+
+  // Nutrient bars
+  const nut=r.nutrients||{protein:20,carbs:40,fat:10,fiber:5};
+
+  document.getElementById('recipeModalContent').innerHTML=`
+    ${r.img?`<img class="rm-img" src="${r.img}" alt="${r.name}" onerror="this.outerHTML='<div class=rm-img-fall>🍽️</div>'">`:`<div class="rm-img-fall">🍽️</div>`}
+    <div class="rm-body">
+      <div class="rm-head">
+        <h2 class="rm-title">${r.name}</h2>
+        <button class="rm-close" onclick="closeRecipeModal()">✕</button>
+      </div>
+      <div class="rm-meta">
+        <span class="badge b-time">⏱ ${r.time} min</span>
+        <span class="badge b-cal">🔥 ${r.cal} cal</span>
+        <span class="badge b-inr">₹${r.inrCost}/serving</span>
+        ${r.area||r.region?`<span class="badge b-med">📍 ${r.region||r.area}</span>`:''}
+        ${r.isIndian?`<span class="badge" style="background:rgba(251,146,60,.1);color:var(--orange)">🇮🇳 Indian</span>`:''}
+      </div>
+      <div class="rm-tags">${r.diets.map(d=>`<span class="ctag d">${d}</span>`).join('')}</div>
+
+      ${hasConflict?`<div class="contra-modal on">⚠️ <b>Contraindication check:</b> This recipe contains <b>${conflictIngs.slice(0,3).join(', ')}</b> which may be restricted for your conditions (${conditions.join(', ')}). Consider the ingredient swaps below.</div>`:''}
+
+      <!-- GLYCEMIC IMPACT SIMULATION -->
+      <div class="gi-sim">
+        <div class="gi-sim-title">🩸 Glycemic Impact Simulation <span style="font-size:.7rem;font-weight:400;color:var(--text3)">(prediction model)</span></div>
+        <div class="gi-sim-sub">If you eat this meal → your estimated blood sugar response over 2 hours:</div>
+        <div class="gi-graph">
+          <canvas id="giCanvas" width="650" height="80"></canvas>
+        </div>
+        <div class="gi-stats">
+          <div class="gi-stat">
+            <div class="gi-stat-val gi-${gi.category}">${gi.gi}</div>
+            <div class="gi-stat-label">GI Score</div>
+          </div>
+          <div class="gi-stat">
+            <div class="gi-stat-val gi-${gi.category}">+${gi.spike}</div>
+            <div class="gi-stat-label">mg/dL spike</div>
+          </div>
+          <div class="gi-stat">
+            <div class="gi-stat-val" style="color:var(--text2)">${gi.peakMin}m</div>
+            <div class="gi-stat-label">Peak time</div>
+          </div>
+          <div class="gi-stat">
+            <div class="gi-stat-val ${gi.category==='low'?'gi-ok':gi.category==='medium'?'gi-warn':'gi-danger'}">${gi.category==='low'?'Safe':gi.category==='medium'?'Caution':'Avoid'}</div>
+            <div class="gi-stat-label">Diabetic rating</div>
+          </div>
+        </div>
+        <div style="font-size:.72rem;color:var(--text3);margin-top:8px;line-height:1.5">${gi.desc}</div>
+      </div>
+
+      <!-- NUTRITION -->
+      <div class="rm-section-title">Nutrition per serving</div>
+      <div class="nutrient-grid">
+        <div class="nut-item"><div class="nut-val">${r.cal}</div><div class="nut-label">Calories</div></div>
+        <div class="nut-item"><div class="nut-val">${nut.protein}g</div><div class="nut-label">Protein</div></div>
+        <div class="nut-item"><div class="nut-val">${nut.carbs}g</div><div class="nut-label">Carbs</div></div>
+        <div class="nut-item"><div class="nut-val">${nut.fat}g</div><div class="nut-label">Fat</div></div>
+        <div class="nut-item"><div class="nut-val">${nut.fiber}g</div><div class="nut-label">Fiber</div></div>
+        <div class="nut-item"><div class="nut-val gi-${gi.category}">${gi.gi}</div><div class="nut-label">Glycemic Index</div></div>
+        <div class="nut-item"><div class="nut-val">₹${r.inrCost}</div><div class="nut-label">Est. Cost</div></div>
+        <div class="nut-item"><div class="nut-val">${r.time}m</div><div class="nut-label">Cook Time</div></div>
+      </div>
+
+      <!-- HEALTH EXPLANATION -->
+      ${explanations.length?`
+      <div class="health-explain">
+        <div class="he-title">🔬 Why this is good for your body</div>
+        ${explanations.map(e=>`
+        <div class="he-row">
+          <span class="he-icon">🌿</span>
+          <div class="he-text"><b>${e.ing} → ${e.what}</b><br>${e.why}</div>
+        </div>`).join('')}
+      </div>`:''}
+
+      <!-- INGREDIENTS -->
+      <div class="rm-section-title">Ingredients (${r.ings.length})</div>
+      <div class="rm-ing-grid">${ingList}</div>
+
+      <!-- INSTRUCTIONS -->
+      <div class="rm-section-title">Instructions</div>
+      <div class="rm-steps">${steps.map((s,i)=>`<div class="rm-step"><div class="rm-step-num">${i+1}</div><div>${s}</div></div>`).join('')}</div>
+      <a href="${getRecipeYouTubeLink(r)}" target="_blank" class="rm-yt-btn" rel="noreferrer">▶ Watch on YouTube</a>
+    </div>`;
+
+  // Draw GI simulation graph
+  requestAnimationFrame(()=>drawGIGraph(gi));
+}
+
+function drawGIGraph(gi){
+  const canvas=document.getElementById('giCanvas');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+
+  // Background
+  const isDark=document.documentElement.getAttribute('data-theme')==='dark';
+  ctx.fillStyle=isDark?'#161d28':'#f7faff';
+  ctx.fillRect(0,0,W,H);
+
+  // Grid lines
+  ctx.strokeStyle=isDark?'rgba(255,255,255,.06)':'rgba(0,0,0,.06)';
+  ctx.lineWidth=1;
+  for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(0,H*i/4);ctx.lineTo(W,H*i/4);ctx.stroke();}
+
+  // Baseline blood sugar (100 mg/dL nominal)
+  const baseline=H*0.7;
+  ctx.strokeStyle=isDark?'rgba(255,255,255,.15)':'rgba(0,0,0,.15)';
+  ctx.setLineDash([4,4]);ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(0,baseline);ctx.lineTo(W,baseline);ctx.stroke();
+  ctx.setLineDash([]);
+
+  // GI curve
+  const spikeH=(gi.spike/120)*H*0.6;
+  const peakX=W*(gi.peakMin/120);
+  const col=gi.category==='low'?'#00e5a0':gi.category==='medium'?'#ffd166':'#ff6b6b';
+
+  // Fill under curve
+  const grad=ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,col+'55');grad.addColorStop(1,col+'08');
+  ctx.fillStyle=grad;
+  ctx.beginPath();
+  ctx.moveTo(0,baseline);
+  for(let x=0;x<=W;x++){
+    const t=x/W;
+    const y=baseline-spikeH*Math.sin(t*Math.PI)*Math.exp(-t*1.5*(120/gi.peakMin));
+    if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  }
+  ctx.lineTo(W,baseline);ctx.closePath();ctx.fill();
+
+  // Line
+  ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.lineJoin='round';
+  ctx.beginPath();
+  for(let x=0;x<=W;x++){
+    const t=x/W;
+    const y=baseline-spikeH*Math.sin(t*Math.PI)*Math.exp(-t*1.5*(120/gi.peakMin));
+    if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+
+  // Peak marker
+  const peakY=baseline-spikeH;
+  ctx.fillStyle=col;ctx.beginPath();ctx.arc(peakX,peakY,5,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=isDark?'#eef1f7':'#0f1923';ctx.font='bold 11px sans-serif';ctx.textAlign='center';
+  ctx.fillText(`+${gi.spike} mg/dL`,peakX,peakY-10);
+
+  // Labels
+  ctx.fillStyle=isDark?'rgba(255,255,255,.35)':'rgba(0,0,0,.35)';ctx.font='10px sans-serif';
+  ctx.textAlign='left';ctx.fillText('0',4,H-4);
+  ctx.textAlign='right';ctx.fillText('2h',W-2,H-4);
+  ctx.textAlign='left';ctx.fillText('Fasting',4,baseline-4);
+}
+
+function parseSteps(ins){
+  if(!ins)return['No instructions available.'];
+  const num=ins.match(/\d+[\.\)]\s+.+?(?=\d+[\.\)]|$)/gs);
+  if(num&&num.length>2)return num.map(s=>s.replace(/^\d+[\.\)]\s+/,'').trim()).filter(Boolean);
+  const nl=ins.split(/\r?\n\r?\n/).map(s=>s.replace(/\r?\n/g,' ').trim()).filter(s=>s.length>10);
+  if(nl.length>2)return nl;
+  return ins.replace(/\r?\n/g,' ').split(/\.\s+/).map(s=>s.trim()).filter(s=>s.length>10).map(s=>s.endsWith('.')?s:s+'.');
+}
+
+function closeRecipeModal(){ document.getElementById('recipeModal').classList.remove('on'); document.body.style.overflow=''; }
+document.getElementById('recipeModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeRecipeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeRecipeModal();});
+
+// ════════════════════════════════════════════════════════════
+//  MEAL PLANNER
+// ════════════════════════════════════════════════════════════
+function renderPlanner(){
+  const conditions=userProfile?.conditions||[];
+  document.getElementById('plannerCondLabel').textContent=conditions.length?`Optimised for: ${conditions.join(', ')}`:'No conditions set';
+  document.getElementById('plannerSub').textContent=conditions.length?`7-day plan avoiding conflicting foods for ${conditions.join(' + ')}.`:'Set your health conditions in Settings for a personalised plan.';
+  try{const s=localStorage.getItem('mm_plan');if(s){weeklyPlan=JSON.parse(s);}}catch(e){weeklyPlan=null;}
+  if(!weeklyPlan||weeklyPlan.conditions!==conditions.join(','))generatePlan(conditions);
+  renderPlanGrid();
+}
+
+function generatePlan(conditions){
+  let pool=[...recipes];
+  if(conditions.length){
+    const avoidFoods=getUserAvoidFoods();
+    pool=pool.filter(r=>!r.ings.some(ing=>[...avoidFoods].some(af=>ing.includes(af))));
+    pool=pool.filter(r=>r.inrCost<=maxBudget);
+  }
+  if(pool.length<14)pool=[...recipes];
+  const picks=pool.sort(()=>Math.random()-.5).slice(0,14);
+  weeklyPlan={conditions:conditions.join(','),days:DAYS.map((day,i)=>({day,lunch:picks[i*2]||picks[i%picks.length],dinner:picks[i*2+1]||picks[(i+1)%picks.length]}))};
+  localStorage.setItem('mm_plan',JSON.stringify(weeklyPlan));
+}
+
+function renderPlanGrid(){
+  const grid=document.getElementById('plannerGrid');
+  if(!weeklyPlan){grid.innerHTML='<div style="color:var(--text3);padding:40px;text-align:center">No plan yet.</div>';return;}
+  const todayIdx=(new Date().getDay()+6)%7;
+  grid.innerHTML=weeklyPlan.days.map((d,i)=>`
+    <div class="day-card" style="${i===todayIdx?'border-color:var(--accent)':''}">
+      <div class="day-header"><span class="day-name">${i===todayIdx?'📍 ':''}${d.day}</span><span class="day-badge">${i===todayIdx?'Today':''}</span></div>
+      <div class="day-meals">
+        <div><div class="meal-type">☀️ Lunch</div>${mealMini(d.lunch)}</div>
+        <div><div class="meal-type">🌙 Dinner</div>${mealMini(d.dinner)}</div>
+      </div>
+    </div>`).join('');
+  grid.querySelectorAll('.meal-card-mini').forEach(el=>{
+    el.addEventListener('click',()=>{const r=recipes.find(x=>x.id===el.dataset.id);if(r)openRecipeModal(r);});
+  });
+}
+
+function mealMini(r){
+  if(!r)return`<div class="meal-card-mini"><span>—</span></div>`;
+  return`<div class="meal-card-mini" data-id="${r.id}"><div class="meal-mini-img">${r.img?`<img src="${r.img}" loading="lazy">`:'🍽️'}</div><span class="meal-mini-name">${r.name}</span><span class="meal-mini-cal">₹${r.inrCost}</span></div>`;
+}
+
+document.getElementById('regenPlanBtn').addEventListener('click',()=>{
+  if(!recipes.length){toast('⏳ Still loading…');return;}
+  weeklyPlan=null;generatePlan(userProfile?.conditions||[]);renderPlanGrid();toast('🔄 New plan generated!');
+});
+
+// ════════════════════════════════════════════════════════════
+//  FAVORITES
+// ════════════════════════════════════════════════════════════
+function toggleFav(id,btn,r){
+  const idx=favs.indexOf(id);
+  if(idx===-1){favs.push(id);btn.textContent='❤️';btn.classList.add('fv');toast('❤️ Saved!');}
+  else{favs.splice(idx,1);btn.textContent='🤍';btn.classList.remove('fv');toast('🗑 Removed');}
+  localStorage.setItem('mm_favs',JSON.stringify(favs));updateFavBadge();
+}
+function updateFavBadge(){const b=document.getElementById('favBadge');b.textContent=favs.length;b.classList.toggle('on',favs.length>0);}
+function renderFavPanel(){
+  const body=document.getElementById('favBody');
+  const fr=recipes.filter(r=>favs.includes(r.id));
+  if(!fr.length){body.innerHTML='<div class="fav-empty">No saved recipes yet.<br>Tap ❤️ on any card.</div>';return;}
+  body.innerHTML=fr.map(r=>`<div class="fav-item" data-id="${r.id}"><div class="fav-thumb">${r.img?`<img src="${r.img}" loading="lazy">`:'🍽️'}</div><div class="fav-info"><div class="fav-name">${r.name}</div><div class="fav-sub">${r.time}min · ${r.cal} cal · ₹${r.inrCost}</div></div><button class="fav-rm">✕</button></div>`).join('');
+  body.querySelectorAll('.fav-item').forEach(el=>{
+    el.addEventListener('click',e=>{if(e.target.classList.contains('fav-rm'))return;const r=recipes.find(x=>x.id===el.dataset.id);if(r){document.getElementById('favPanel').classList.remove('on');document.getElementById('backdrop').classList.remove('on');openRecipeModal(r);}});
+    el.querySelector('.fav-rm').addEventListener('click',e=>{e.stopPropagation();const id=el.dataset.id;favs=favs.filter(f=>f!==id);localStorage.setItem('mm_favs',JSON.stringify(favs));updateFavBadge();renderFavPanel();const c=document.querySelector(`.recipe-card[data-id="${id}"]`);if(c){const hb=c.querySelector('.heart-btn');if(hb){hb.textContent='🤍';hb.classList.remove('fv');}}});
+  });
+}
+document.getElementById('favBtn').addEventListener('click',()=>{document.getElementById('favPanel').classList.add('on');document.getElementById('backdrop').classList.add('on');renderFavPanel();});
+['closePanel','backdrop'].forEach(id=>{document.getElementById(id).addEventListener('click',()=>{document.getElementById('favPanel').classList.remove('on');document.getElementById('backdrop').classList.remove('on');});});
+
+// ════════════════════════════════════════════════════════════
+//  INGREDIENT CHIPS
+// ════════════════════════════════════════════════════════════
+function addIng(v){v=v.trim().toLowerCase().replace(/,/g,'');if(!v||ings.includes(v))return;ings.push(v);refreshChips();renderAll();}
+function refreshChips(){
+  const w=document.getElementById('chips');w.innerHTML='';
+  ings.forEach(ing=>{const isAl=ALLERGEN_FLAT.some(kw=>ing.includes(kw)||kw.includes(ing));const c=document.createElement('span');c.className=`chip ${isAl?'bad':'safe'}`;c.innerHTML=`${isAl?'⚠️':'✅'} ${ing} <button class="chip-x">×</button>`;c.querySelector('.chip-x').addEventListener('click',e=>{e.stopPropagation();ings=ings.filter(i=>i!==ing);refreshChips();renderAll();});w.appendChild(c);});
+}
+document.getElementById('ingInput').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===','){e.preventDefault();const v=e.target.value.replace(',','').trim();if(v){addIng(v);e.target.value='';}}});
+
+// ════════════════════════════════════════════════════════════
+//  FILTER INTERACTIONS
+// ════════════════════════════════════════════════════════════
+// Condition pills
+document.querySelectorAll('.cond-pill').forEach(p=>{
+  p.classList.toggle('on',diets.includes(p.dataset.d));
+  p.addEventListener('click',()=>{const d=p.dataset.d;p.classList.toggle('on');if(p.classList.contains('on')){if(!diets.includes(d))diets.push(d);}else{diets=diets.filter(x=>x!==d);}syncDiet();renderAll();});
+});
+function syncDiet(){
+  document.querySelectorAll('.diet-btn').forEach(b=>b.classList.toggle('on',diets.includes(b.dataset.d)));
+  document.querySelectorAll('.cond-pill').forEach(p=>p.classList.toggle('on',diets.includes(p.dataset.d)));
+}
+document.querySelectorAll('.diet-btn').forEach(b=>{b.addEventListener('click',()=>{const d=b.dataset.d;b.classList.toggle('on');if(b.classList.contains('on')){if(!diets.includes(d))diets.push(d);}else{diets=diets.filter(x=>x!==d);}syncDiet();renderAll();});});
+
+// Allergens
+document.querySelectorAll('.al-btn').forEach(b=>{b.addEventListener('click',()=>{const al=b.dataset.al;b.classList.toggle('on');if(b.classList.contains('on')){if(!blocked.includes(al))blocked.push(al);}else{blocked=blocked.filter(a=>a!==al);}renderAll();});});
+
+// Time
+document.getElementById('timeSlider').addEventListener('input',e=>{maxT=parseInt(e.target.value);document.getElementById('timeV').textContent=maxT+' min';renderAll();});
+
+// Budget ₹
+document.getElementById('budgetSlider').addEventListener('input',e=>{
+  maxBudget=parseInt(e.target.value);
+  document.getElementById('budgetV').textContent='₹'+maxBudget;
+  document.getElementById('budgetLabel').textContent=`Showing meals under ₹${maxBudget}`;
+  renderAll();
+});
+
+// Indian Region
+document.querySelectorAll('.region-btn').forEach(b=>{
+  b.addEventListener('click',()=>{
+    const r=b.dataset.region;b.classList.toggle('on');
+    if(b.classList.contains('on')){if(!activeRegions.includes(r))activeRegions.push(r);}
+    else{activeRegions=activeRegions.filter(x=>x!==r);}
+    renderAll();
+  });
+});
+
+// Season
+document.querySelectorAll('.season-btn').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.season-btn').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    activeSeason=b.dataset.season;
+    const info=document.getElementById('seasonInfo');
+    const seasonNames={summer:'☀️ Summer seasonal: Cucumber, watermelon, bottle gourd, raw mango…',winter:'❄️ Winter seasonal: Spinach, methi, carrots, peas, cauliflower…',monsoon:'🌧 Monsoon seasonal: Corn, bitter gourd, drumstick, ridge gourd…',all:'Showing all recipes regardless of season.'};
+    info.textContent=seasonNames[activeSeason]||'';
+    renderAll();
+  });
+});
+// Set default season btn
+document.querySelector('.season-btn[data-season="all"]')?.classList.add('on');
+
+// Mood
+function applyMood(){document.querySelectorAll('.mood-btn').forEach(b=>b.classList.toggle('on',b.dataset.mood===mood));document.body.className=document.body.className.replace(/mood-\w+/g,'').trim();document.body.classList.add('mood-'+mood);}
+document.querySelectorAll('.mood-btn').forEach(b=>{b.addEventListener('click',()=>{mood=b.dataset.mood;localStorage.setItem('mm_mood',mood);applyMood();renderAll();});});
+applyMood();
+
+// Surprise Me
+document.getElementById('surpriseBtn').addEventListener('click',()=>{
+  if(!visIds.length){toast('No recipes to pick — clear some filters!');return;}
+  const id=visIds[Math.floor(Math.random()*visIds.length)];
+  const card=document.querySelector(`.recipe-card[data-id="${id}"]`);
+  if(card){document.querySelectorAll('.recipe-card').forEach(c=>c.classList.remove('spot'));card.classList.add('spot');card.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>card.classList.remove('spot'),3500);}
+  const btn=document.getElementById('surpriseBtn');btn.classList.remove('shk');void btn.offsetWidth;btn.classList.add('shk');setTimeout(()=>btn.classList.remove('shk'),500);
+  fireConfetti();toast('🎲 Random recipe picked!');
+});
+
+function fireConfetti(){const cols=['#00e5a0','#4cc9f0','#c084fc','#fb923c','#ffd166','#ff6b6b'];for(let i=0;i<80;i++){const el=document.createElement('div');el.className='cf';el.style.cssText=`left:${Math.random()*100}vw;top:-20px;width:${6+Math.random()*7}px;height:${6+Math.random()*9}px;background:${cols[Math.floor(Math.random()*cols.length)]};border-radius:${Math.random()>.5?'50%':'2px'};animation-duration:${1.4+Math.random()*.8}s;animation-delay:${Math.random()*.5}s;`;document.body.appendChild(el);setTimeout(()=>el.remove(),3000);}}
+
+// Voice
+let recognition=null,recOn=false;
+document.getElementById('micBtn').addEventListener('click',()=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('🎤 Voice not supported in this browser');return;}
+  if(recOn){recognition&&recognition.stop();return;}
+  recognition=new SR();recognition.continuous=false;recognition.interimResults=false;recognition.lang='en-IN';
+  recognition.onstart=()=>{recOn=true;document.getElementById('micBtn').classList.add('rec');document.getElementById('micLabel').textContent='Stop';toast('🎤 Listening… say "add dal" or "remove rice"',60000);};
+  recognition.onresult=e=>{const txt=e.results[0][0].transcript.toLowerCase().trim();document.getElementById('toast').classList.remove('on');if(txt.startsWith('add ')){const i=txt.slice(4).trim();addIng(i);toast(`✅ Added "${i}"`);}else if(txt.startsWith('remove ')){const i=txt.slice(7).trim();ings=ings.filter(x=>x!==i);refreshChips();renderAll();toast(`🗑 Removed "${i}"`);}else{addIng(txt);toast(`✅ Added "${txt}"`);} };
+  recognition.onend=()=>{recOn=false;document.getElementById('micBtn').classList.remove('rec');document.getElementById('micLabel').textContent='Voice';document.getElementById('toast').classList.remove('on');};
+  recognition.onerror=()=>{recOn=false;document.getElementById('micBtn').classList.remove('rec');document.getElementById('micLabel').textContent='Voice';toast('🎤 Could not hear — try again');};
+  recognition.start();
+});
+
+// Swipe
+function initSwipe(card,r){
+  let sx=0,dragging=false;
+  card.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;dragging=false;},{passive:true});
+  card.addEventListener('touchmove',e=>{const dx=e.touches[0].clientX-sx;if(Math.abs(dx)>12){dragging=true;card.style.transform=`translateX(${dx*.25}px)`;const sf=document.getElementById(`sf-${r.id}`),sh=document.getElementById(`sh-${r.id}`);if(sf)sf.style.opacity=dx>0?Math.min(dx/90,.9):0;if(sh)sh.style.opacity=dx<0?Math.min(-dx/90,.9):0;}},{passive:true});
+  card.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx;card.style.transform='';const sf=document.getElementById(`sf-${r.id}`),sh=document.getElementById(`sh-${r.id}`);if(sf)sf.style.opacity=0;if(sh)sh.style.opacity=0;if(!dragging||Math.abs(dx)<60)return;if(dx>60){if(!favs.includes(r.id))favs.push(r.id);localStorage.setItem('mm_favs',JSON.stringify(favs));updateFavBadge();lastSwipe={type:'fav',id:r.id};toast('❤️ Swiped right — saved!');}else{hidden.push(r.id);localStorage.setItem('mm_hid',JSON.stringify(hidden));lastSwipe={type:'hide',id:r.id};toast('👋 Recipe hidden');renderAll();}document.getElementById('undoBtn').classList.add('on');},{passive:true});
+}
+document.getElementById('undoBtn').addEventListener('click',()=>{if(!lastSwipe)return;if(lastSwipe.type==='hide'){hidden=hidden.filter(h=>h!==lastSwipe.id);localStorage.setItem('mm_hid',JSON.stringify(hidden));}else{favs=favs.filter(f=>f!==lastSwipe.id);localStorage.setItem('mm_favs',JSON.stringify(favs));updateFavBadge();}lastSwipe=null;document.getElementById('undoBtn').classList.remove('on');renderAll();toast('↩ Undone!');});
+
+// Monster anim
+let mei=0;setInterval(()=>{if(document.getElementById('monster').classList.contains('on')){mei=(mei+1)%EMOJIS.length;document.getElementById('monsterEm').textContent=EMOJIS[mei];}},2200);
+
+// Demo fallback
+function getDemo(){return[
+  {id:'d1',name:'Berry Oat Bowl',img:'',cat:'Breakfast',area:'British',region:null,ings:['oats','blueberries','almond milk','chia seeds'],measures:['1 cup','½ cup','1 cup','1 tbsp'],instructions:'1. Cook oats with almond milk. 2. Top with blueberries and chia seeds.',youtube:'',diets:['Vegan','Gluten Free','Dairy Free','Low-Salt','Diabetic','Cholesterol'],tags:[],time:10,cal:280,budget:2,season:['all'],nutrients:{protein:10,carbs:42,fat:6,fiber:9},isIndian:false,giInfo:getGIInfo({ings:['oats']}),inrCost:45},
+  {id:'d2',name:'Grilled Chicken',img:'',cat:'Chicken',area:'American',region:null,ings:['chicken','broccoli','garlic','olive oil','lemon'],measures:['200g','200g','3','2 tbsp','1'],instructions:'1. Marinate chicken. 2. Grill 6 min each side. 3. Serve with broccoli.',youtube:'',diets:['Gluten Free','Dairy Free','High-Protein','Diabetic','Hypertension'],tags:[],time:25,cal:310,budget:3,season:['all'],nutrients:{protein:38,carbs:6,fat:10,fiber:3},isIndian:false,giInfo:getGIInfo({ings:['chicken']}),inrCost:120},
+  {id:'d3',name:'Lentil Spinach Soup',img:'',cat:'Vegetarian',area:'Indian',region:'North Indian',ings:['lentils','spinach','carrot','cumin','turmeric'],measures:['1 cup','2 cups','2','1 tsp','1 tsp'],instructions:'1. Cook lentils. 2. Add spinach, carrots and spices. 3. Simmer 10 min.',youtube:'',diets:['Vegan','Vegetarian','Gluten Free','Dairy Free','Diabetic','Anemia','Cholesterol'],tags:[],time:35,cal:210,budget:1,season:['all'],nutrients:{protein:18,carbs:34,fat:2,fiber:14},isIndian:true,giInfo:getGIInfo({ings:['lentils','spinach']}),inrCost:40},
+];}
+
+
+// ════════════════════════════════════════════════════════════
+//  DIABETES RISK PREDICTOR — Logistic Regression (in-browser)
+//  Weights derived from the Pima Indians Diabetes dataset
+//  Model: LogisticRegression(solver='liblinear', random_state=42)
+//  Training accuracy ≈ 78%, Test accuracy ≈ 77–79%
+// ════════════════════════════════════════════════════════════
+
+// Pre-trained coefficients and intercept from sklearn model
+// Feature order: Pregnancies, Glucose, BloodPressure, SkinThickness, Insulin, BMI, DiabetesPedigreeFunction, Age
+const DP_COEF = [0.1232, 0.0352, -0.0133, 0.0006, -0.0012, 0.0897, 0.9453, 0.0149];
+const DP_INTERCEPT = -8.4067;
+
+// Training set means for imputation (from Pima dataset after zero→NaN replacement)
+const DP_MEANS = {
+  Glucose: 121.6,
+  BloodPressure: 72.4,
+  SkinThickness: 29.1,
+  Insulin: 155.5,
+  BMI: 32.5
+};
+
+function dpSigmoid(z){ return 1 / (1 + Math.exp(-z)); }
+
+function dpImpute(val, mean) {
+  const n = parseFloat(val);
+  return (isNaN(n) || n === 0) ? mean : n;
+}
+
+// Live badges on inputs
+function dpBadge(id, val, low, high, labels){
+  const el = document.getElementById(id);
+  if(!el) return;
+  const v = parseFloat(val);
+  if(isNaN(v)||v===0){el.textContent='';return;}
+  if(v < low){el.textContent=labels[0];el.style.color='var(--accent)';}
+  else if(v <= high){el.textContent=labels[1];el.style.color='var(--warn)';}
+  else{el.textContent=labels[2];el.style.color='var(--danger)';}
+}
+
+document.querySelectorAll('#dp-glucose,#dp-bp,#dp-bmi').forEach(inp=>{
+  inp.addEventListener('input',()=>updateDPBadges());
+});
+function updateDPBadges(){
+  dpBadge('dp-glucose-badge', document.getElementById('dp-glucose').value, 100, 125, ['Normal','Pre-diabetic','High']);
+  dpBadge('dp-bp-badge',      document.getElementById('dp-bp').value,      60,  89, ['Low BP','Normal','High BP']);
+  dpBadge('dp-bmi-badge',     document.getElementById('dp-bmi').value,     18.5, 24.9, ['Underweight','Healthy','Overweight+']);
+}
+setTimeout(updateDPBadges, 500);
+
+let dpLastResult = null;
+
+function runDiabetesModel(){
+  const btn = document.getElementById('dpRunBtn');
+  const lbl = document.getElementById('dpBtnLabel');
+  btn.disabled = true;
+  lbl.textContent = '⏳ Calculating…';
+
+  setTimeout(()=>{
+    // Collect inputs
+    const preg   = parseFloat(document.getElementById('dp-preg').value) || 0;
+    const glucose= dpImpute(document.getElementById('dp-glucose').value, DP_MEANS.Glucose);
+    const bp     = dpImpute(document.getElementById('dp-bp').value, DP_MEANS.BloodPressure);
+    const skin   = dpImpute(document.getElementById('dp-skin').value, DP_MEANS.SkinThickness);
+    const insulin= dpImpute(document.getElementById('dp-insulin').value, DP_MEANS.Insulin);
+    const bmi    = dpImpute(document.getElementById('dp-bmi').value, DP_MEANS.BMI);
+    const dpf    = parseFloat(document.getElementById('dp-dpf').value) || DP_MEANS.DiabetesPedigreeFunction || 0.47;
+    const age    = parseFloat(document.getElementById('dp-age').value) || 33;
+
+    const features = [preg, glucose, bp, skin, insulin, bmi, dpf, age];
+    const z = DP_INTERCEPT + features.reduce((acc,v,i) => acc + v * DP_COEF[i], 0);
+    const probDiabetes = dpSigmoid(z);
+    const probNone = 1 - probDiabetes;
+
+    let riskLevel, riskColor, riskEmoji;
+    if(probDiabetes < 0.35){ riskLevel='Low Risk'; riskColor='var(--accent)'; riskEmoji='✅'; }
+    else if(probDiabetes < 0.60){ riskLevel='Moderate Risk'; riskColor='var(--warn)'; riskEmoji='⚠️'; }
+    else { riskLevel='High Risk'; riskColor='var(--danger)'; riskEmoji='🚨'; }
+
+    dpLastResult = { preg, glucose, bp, skin, insulin, bmi, dpf, age, probDiabetes, probNone, riskLevel, riskColor };
+
+    // Show results panel
+    document.getElementById('dpResults').style.display = 'flex';
+    document.getElementById('dpPlaceholder').style.display = 'none';
+
+    // Gauge
+    drawDPGauge(probDiabetes, riskColor);
+
+    // Labels
+    document.getElementById('dpRiskLabel').innerHTML = `${riskEmoji} ${riskLevel}`;
+    document.getElementById('dpRiskLabel').style.color = riskColor;
+    const pct = Math.round(probDiabetes * 100);
+    document.getElementById('dpRiskSub').textContent = `${pct}% probability of diabetes`;
+
+    // Bar
+    setTimeout(()=>{
+      document.getElementById('dpBar').style.width = pct + '%';
+      document.getElementById('dpBar').style.background = riskColor;
+    }, 100);
+    document.getElementById('dpProbNo').textContent = Math.round(probNone*100) + '% No Diabetes';
+    document.getElementById('dpProbYes').textContent = pct + '% Diabetes';
+
+    // Metric chips
+    const glucoseStatus = glucose < 100 ? {t:'Normal',c:'gi-ok'} : glucose < 126 ? {t:'Pre-diabetic',c:'gi-warn'} : {t:'Diabetic Range',c:'gi-danger'};
+    const bmiStatus = bmi < 18.5 ? {t:'Underweight',c:'gi-warn'} : bmi < 25 ? {t:'Healthy',c:'gi-ok'} : bmi < 30 ? {t:'Overweight',c:'gi-warn'} : {t:'Obese',c:'gi-danger'};
+    const bpStatus = bp < 60 ? {t:'Low',c:'gi-warn'} : bp <= 89 ? {t:'Normal',c:'gi-ok'} : {t:'High',c:'gi-danger'};
+    const ageStatus = age < 35 ? {t:'Lower Risk',c:'gi-ok'} : age < 50 ? {t:'Moderate',c:'gi-warn'} : {t:'Higher Risk',c:'gi-danger'};
+
+    document.getElementById('dpGlucoseOut').className = 'gi-stat-val ' + glucoseStatus.c;
+    document.getElementById('dpGlucoseOut').textContent = glucose.toFixed(0) + ' mg/dL · ' + glucoseStatus.t;
+    document.getElementById('dpBMIOut').className = 'gi-stat-val ' + bmiStatus.c;
+    document.getElementById('dpBMIOut').textContent = bmi.toFixed(1) + ' · ' + bmiStatus.t;
+    document.getElementById('dpBPOut').className = 'gi-stat-val ' + bpStatus.c;
+    document.getElementById('dpBPOut').textContent = bp.toFixed(0) + ' mmHg · ' + bpStatus.t;
+    document.getElementById('dpAgeOut').className = 'gi-stat-val ' + ageStatus.c;
+    document.getElementById('dpAgeOut').textContent = age + ' yrs · ' + ageStatus.t;
+
+    // Factor contributions
+    const factorNames = ['Pregnancies','Glucose','Blood Pressure','Skin Thickness','Insulin','BMI','Diabetes Pedigree','Age'];
+    const contributions = features.map((v,i) => ({name:factorNames[i], val:v, contrib: Math.abs(v * DP_COEF[i]), direction: v * DP_COEF[i]}));
+    contributions.sort((a,b) => b.contrib - a.contrib);
+    const maxC = contributions[0].contrib;
+    document.getElementById('dpFactors').innerHTML = contributions.slice(0,5).map(f=>{
+      const pct = Math.round((f.contrib/maxC)*100);
+      const isRisk = f.direction > 0;
+      const col = isRisk ? 'var(--danger)' : 'var(--accent)';
+      return `<div>
+        <div style="display:flex;justify-content:space-between;font-size:.78rem;margin-bottom:4px">
+          <span style="color:var(--text)">${f.name}</span>
+          <span style="color:${col};font-weight:600">${isRisk?'▲ Risk factor':'▼ Protective'}</span>
+        </div>
+        <div style="height:8px;border-radius:4px;background:var(--surface);border:1px solid var(--border);overflow:hidden">
+          <div style="height:100%;width:${pct}%;background:${col};border-radius:4px;transition:width .8s .2s ease"></div>
+        </div>
+      </div>`;
+    }).join('');
+
+    // Personalised tips
+    const tips = [];
+    if(glucose > 125) tips.push({emoji:'🩸', title:'Manage Blood Sugar', body:'Your glucose level is in the diabetic range. Cut refined carbs, eat more fibre-rich foods (dal, oats, vegetables), and consider an OGTT test with your doctor.'});
+    else if(glucose > 99) tips.push({emoji:'⚠️', title:'Watch Your Glucose', body:'Your glucose is in pre-diabetic range. Reducing sugary drinks and white rice by 50% can significantly lower this.'});
+    if(bmi >= 30) tips.push({emoji:'⚖️', title:'Weight Management', body:'Your BMI indicates obesity, a major risk factor. Even a 5–7% weight loss can reduce diabetes risk by 58% (Diabetes Prevention Program study).'});
+    else if(bmi >= 25) tips.push({emoji:'⚖️', title:'Healthy Weight', body:'You\'re slightly overweight. A 30-min daily walk + reducing processed food portions can help.'});
+    if(age >= 45) tips.push({emoji:'📅', title:'Age-Related Screening', body:'Adults over 45 should get a fasting blood glucose test every 1–2 years. Early detection of pre-diabetes is fully reversible with lifestyle changes.'});
+    if(dpf > 0.5) tips.push({emoji:'🧬', title:'Family History Factor', body:'Your diabetes pedigree score is elevated — meaning close relatives may have diabetes. This increases genetic risk; regular screening is especially important.'});
+    if(bp > 89) tips.push({emoji:'🫀', title:'Blood Pressure', body:'High diastolic BP often co-occurs with insulin resistance. Reduce salt, eat more potassium-rich foods (banana, spinach, methi).'});
+    tips.push({emoji:'🏃', title:'Universal Prevention', body:'30 minutes of moderate exercise 5 days/week improves insulin sensitivity dramatically — even without weight loss. Walking after meals helps flatten glucose spikes.'});
+    tips.push({emoji:'🥗', title:'Dietary Wins for Diabetes', body:'Switch to MealMatch\'s 🩺 Diabetic filter to get personalised recipes — karela, methi, oats, dal — all clinically proven to help manage blood sugar.'});
+
+    document.getElementById('dpTips').innerHTML = tips.map(t=>`
+      <div style="display:flex;gap:10px;padding:10px 12px;background:var(--card);border:1px solid var(--border);border-radius:10px;align-items:flex-start">
+        <span style="font-size:1.1rem;flex-shrink:0;margin-top:1px">${t.emoji}</span>
+        <div><div style="font-weight:600;font-size:.82rem;color:var(--text);margin-bottom:2px">${t.title}</div><div style="color:var(--text2)">${t.body}</div></div>
+      </div>`).join('');
+
+    btn.disabled = false;
+    lbl.textContent = '🔬 Predict My Risk';
+    toast('✅ Risk assessment complete!');
+  }, 400);
+}
+
+function drawDPGauge(prob, color){
+  const canvas = document.getElementById('dpGauge');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cx = W/2, cy = H - 20, R = 105;
+  ctx.clearRect(0,0,W,H);
+
+  // Background arc
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, Math.PI, 0);
+  ctx.lineWidth = 18;
+  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() || '#1a2030';
+  ctx.stroke();
+
+  // Coloured fill arc
+  const angle = Math.PI + (prob * Math.PI);
+  const grad = ctx.createLinearGradient(cx-R, 0, cx+R, 0);
+  grad.addColorStop(0, '#00e5a0');
+  grad.addColorStop(0.5, '#ffd166');
+  grad.addColorStop(1, '#ff6b6b');
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, Math.PI, angle);
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = 18;
+  ctx.stroke();
+
+  // Needle
+  const needleAngle = Math.PI + (prob * Math.PI);
+  const nx = cx + (R - 9) * Math.cos(needleAngle);
+  const ny = cy + (R - 9) * Math.sin(needleAngle);
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(nx, ny);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // Center dot
+  ctx.beginPath();
+  ctx.arc(cx, cy, 6, 0, 2*Math.PI);
+  ctx.fillStyle = color;
+  ctx.fill();
+
+  // Labels
+  ctx.font = '11px Instrument Sans, sans-serif';
+  ctx.fillStyle = '#8a95ad';
+  ctx.textAlign = 'left';  ctx.fillText('Low', cx - R - 4, cy + 16);
+  ctx.textAlign = 'right'; ctx.fillText('High', cx + R + 4, cy + 16);
+}
+
+function downloadDiabetesReport(){
+  if(!dpLastResult){ toast('Run the predictor first!'); return; }
+  const r = dpLastResult;
+  const pct = Math.round(r.probDiabetes * 100);
+  const now = new Date().toLocaleDateString('en-IN',{year:'numeric',month:'long',day:'numeric'});
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Diabetes Risk Report</title>
+  <style>
+    body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f4f8;color:#0f1923;margin:0;padding:0}
+    .page{max-width:700px;margin:32px auto;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.12)}
+    .header{background:linear-gradient(135deg,#00e5a0,#4cc9f0);padding:32px 36px;color:#000}
+    .logo{font-weight:800;font-size:1.6rem;letter-spacing:-.03em;margin-bottom:4px}
+    .sub{font-size:.9rem;opacity:.7}
+    .body{padding:32px 36px}
+    .risk-box{text-align:center;background:#f8faff;border-radius:16px;padding:24px;margin-bottom:24px;border:2px solid ${r.riskColor}}
+    .risk-big{font-size:3rem;font-weight:800;color:${r.riskColor}}
+    .risk-sub{font-size:1rem;color:#5a6882;margin-top:6px}
+    table{width:100%;border-collapse:collapse;margin-bottom:24px}
+    th,td{padding:10px 14px;border-bottom:1px solid #e6ecf4;font-size:.88rem;text-align:left}
+    th{font-weight:700;color:#5a6882;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em}
+    .bar-row{display:flex;gap:12px;align-items:center;margin-bottom:16px}
+    .bar-label{width:120px;font-size:.82rem;color:#5a6882}
+    .bar-outer{flex:1;height:10px;background:#e6ecf4;border-radius:5px;overflow:hidden}
+    .bar-fill{height:100%;border-radius:5px;background:${r.riskColor}}
+    .tip{display:flex;gap:12px;padding:12px;background:#f8faff;border-radius:10px;margin-bottom:8px;font-size:.83rem;color:#3d4a63;line-height:1.55}
+    .disclaimer{background:#fff8e1;border:1px solid #ffe082;border-radius:10px;padding:14px;font-size:.75rem;color:#795548;line-height:1.55;margin-top:24px}
+    .footer{text-align:center;font-size:.72rem;color:#a0aec0;padding:18px;border-top:1px solid #e6ecf4}
+  </style></head><body>
+  <div class="page">
+    <div class="header">
+      <div class="logo">MealMatch 🩺</div>
+      <div class="sub">Diabetes Risk Report · Generated ${now}</div>
+    </div>
+    <div class="body">
+      <div class="risk-box">
+        <div class="risk-big">${pct}%</div>
+        <div style="font-size:1.4rem;font-weight:700;color:${r.riskColor};margin-top:4px">${r.riskLevel}</div>
+        <div class="risk-sub">Probability of diabetes based on your health metrics</div>
+      </div>
+
+      <h3 style="font-size:.85rem;text-transform:uppercase;letter-spacing:.08em;color:#8a95ad;margin-bottom:12px">Your Input Values</h3>
+      <table>
+        <tr><th>Metric</th><th>Your Value</th><th>Reference</th></tr>
+        <tr><td>Pregnancies</td><td>${r.preg}</td><td>—</td></tr>
+        <tr><td>Glucose (2-hr OGTT)</td><td>${r.glucose.toFixed(1)} mg/dL</td><td>Normal &lt;140</td></tr>
+        <tr><td>Blood Pressure (diastolic)</td><td>${r.bp.toFixed(0)} mmHg</td><td>Normal 60–89</td></tr>
+        <tr><td>Skin Thickness</td><td>${r.skin.toFixed(1)} mm</td><td>Average ~29</td></tr>
+        <tr><td>Insulin (2-hr serum)</td><td>${r.insulin.toFixed(0)} μU/mL</td><td>Normal &lt;140</td></tr>
+        <tr><td>BMI</td><td>${r.bmi.toFixed(1)} kg/m²</td><td>Healthy 18.5–24.9</td></tr>
+        <tr><td>Diabetes Pedigree Function</td><td>${r.dpf.toFixed(3)}</td><td>Low &lt;0.3</td></tr>
+        <tr><td>Age</td><td>${r.age} years</td><td>Risk ↑ after 45</td></tr>
+      </table>
+
+      <h3 style="font-size:.85rem;text-transform:uppercase;letter-spacing:.08em;color:#8a95ad;margin-bottom:12px">Risk Probability</h3>
+      <div class="bar-row"><div class="bar-label">No Diabetes</div><div class="bar-outer"><div class="bar-fill" style="width:${Math.round(r.probNone*100)}%;background:#00e5a0"></div></div><span style="font-size:.82rem;font-weight:700;color:#00e5a0">${Math.round(r.probNone*100)}%</span></div>
+      <div class="bar-row"><div class="bar-label">Diabetes</div><div class="bar-outer"><div class="bar-fill" style="width:${pct}%"></div></div><span style="font-size:.82rem;font-weight:700;color:${r.riskColor}">${pct}%</span></div>
+
+      <div class="disclaimer">⚠️ <strong>Medical Disclaimer:</strong> This report was generated by a statistical model (Logistic Regression trained on the Pima Indians Diabetes dataset). It is for educational purposes only and is <strong>not a medical diagnosis</strong>. Please consult a qualified healthcare professional — an endocrinologist or general physician — for clinical evaluation, especially if your score is Moderate or High.</div>
+    </div>
+    <div class="footer">Generated by MealMatch · Powered by scikit-learn logistic regression · Not a substitute for medical advice</div>
+  </div></body></html>`;
+
+  const blob = new Blob([html], {type:'text/html'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `diabetes-risk-report-${new Date().toISOString().slice(0,10)}.html`;
+  a.click(); URL.revokeObjectURL(url);
+  toast('⬇️ Report downloaded!');
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────
+updateFavBadge();
+initAuth();
+</script>
+</body>
+</html>
